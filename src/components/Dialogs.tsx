@@ -143,7 +143,7 @@ export function DashboardDialog({
       return;
     }
     const transaction: Transaction = {
-      id: `custom-${Date.now()}`,
+      id: `custom-${crypto.randomUUID()}`,
       date,
       name: formName.trim(),
       amount: kind === 'income' ? value : -value,
@@ -558,7 +558,7 @@ export function DashboardDialog({
               setGoals(current => [
                 ...current,
                 {
-                  id: `goal-${Date.now()}`,
+                  id: `goal-${crypto.randomUUID()}`,
                   name: formName.trim(),
                   target: Number(amount),
                   saved: 0,

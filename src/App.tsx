@@ -73,11 +73,7 @@ import { DashboardDialog, METRIC_LABELS, type ModalState } from './components/Di
 
 type Page = 'Overview' | 'Transactions' | 'Accounts' | 'Budgets' | 'Savings goals' | 'Reports';
 
-function useStoredState<T>(
-  key: string,
-  initial: T,
-  migrate?: (stored: unknown) => T,
-) {
+function useStoredState<T>(key: string, initial: T, migrate?: (stored: unknown) => T) {
   const [state, setState] = useState<T>(() => {
     try {
       const stored = localStorage.getItem(key);
@@ -232,6 +228,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#141a18' : '#287957');
+    }
   }, [theme]);
   useEffect(() => {
     if (!toast) return;
@@ -797,8 +797,10 @@ export default function App() {
                             ? summary.savings - previous.savings
                             : previous[key]
                               ? ((summary[key] - previous[key]) / Math.abs(previous[key])) * 100
-                              : 0;
-                        const positive = key === 'expenses' ? change <= 0 : change >= 0;
+                              : null;
+                        const hasTrend = key === 'savings' ? true : previous[key] !== 0;
+                        const positive =
+                          key === 'expenses' ? (change ?? 0) <= 0 : (change ?? 0) >= 0;
                         const values = sparklines[key];
                         return (
                           <motion.button
@@ -828,14 +830,14 @@ export default function App() {
                                 <span
                                   className={`trend ${positive ? 'trend-positive' : 'trend-negative'}`}
                                 >
-                                  {hasComparison ? (
+                                  {hasComparison && hasTrend ? (
                                     <>
-                                      {change >= 0 ? (
+                                      {(change ?? 0) >= 0 ? (
                                         <ArrowUp size={11} />
                                       ) : (
                                         <ArrowDown size={11} />
                                       )}
-                                      {Math.abs(change).toFixed(1)}
+                                      {Math.abs(change ?? 0).toFixed(1)}
                                       {key === 'savings' ? ' pts' : '%'}
                                     </>
                                   ) : (

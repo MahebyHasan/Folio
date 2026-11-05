@@ -38,7 +38,11 @@ describe('previousRange', () => {
 
 describe('filterTransactions', () => {
   it('filters by date range', () => {
-    const result = filterTransactions(SAMPLE_TRANSACTIONS, { start: '2026-05-01', end: '2026-05-31' }, 'all');
+    const result = filterTransactions(
+      SAMPLE_TRANSACTIONS,
+      { start: '2026-05-01', end: '2026-05-31' },
+      'all'
+    );
     expect(result.length).toBeGreaterThan(0);
     result.forEach(t => {
       expect(t.date >= '2026-05-01').toBe(true);
@@ -68,7 +72,11 @@ describe('getSummary', () => {
 
 describe('getCashFlow', () => {
   it('returns weekly buckets by default', () => {
-    const buckets = getCashFlow(SAMPLE_TRANSACTIONS, { start: '2026-05-01', end: '2026-05-31' }, 'all');
+    const buckets = getCashFlow(
+      SAMPLE_TRANSACTIONS,
+      { start: '2026-05-01', end: '2026-05-31' },
+      'all'
+    );
     expect(buckets.length).toBeGreaterThan(0);
     buckets.forEach(b => {
       expect(b).toHaveProperty('income');
@@ -76,7 +84,12 @@ describe('getCashFlow', () => {
     });
   });
   it('returns monthly buckets when monthly=true', () => {
-    const buckets = getCashFlow(SAMPLE_TRANSACTIONS, { start: '2026-03-01', end: '2026-05-31' }, 'all', true);
+    const buckets = getCashFlow(
+      SAMPLE_TRANSACTIONS,
+      { start: '2026-03-01', end: '2026-05-31' },
+      'all',
+      true
+    );
     expect(buckets.length).toBe(3);
   });
 });
@@ -90,7 +103,20 @@ describe('accountBalance', () => {
 
 describe('exportCSV', () => {
   it('neutralizes formula injection without throwing', () => {
-    const malicious = [{ id: '1', date: '2026-05-01', name: '=SUM(A1)', description: '', amount: 10, category: 'Test', account: 'checking' as const, kind: 'expense' as const, logo: 'x', status: 'Completed' as const }];
+    const malicious = [
+      {
+        id: '1',
+        date: '2026-05-01',
+        name: '=SUM(A1)',
+        description: '',
+        amount: 10,
+        category: 'Test',
+        account: 'checking' as const,
+        kind: 'expense' as const,
+        logo: 'x',
+        status: 'Completed' as const,
+      },
+    ];
     expect(() => exportCSV(malicious as any, 'test.csv')).not.toThrow();
   });
 });

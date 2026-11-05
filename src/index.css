@@ -236,7 +236,7 @@ body,
 }
 .nav-group-label {
   color: var(--text-faint);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 550;
   letter-spacing: 1.1px;
   padding: 0 13px;
@@ -284,7 +284,7 @@ body,
   border-radius: 7px;
 }
 .nav-count {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-secondary);
   margin-left: auto;
   border: 1px solid var(--border);
@@ -298,7 +298,7 @@ body,
 }
 .new-label {
   margin-left: auto;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--green);
   background: var(--green-bg);
   padding: 2px 5px;
@@ -313,7 +313,7 @@ body,
   margin-bottom: 11px;
 }
 .sidebar-accounts .nav-group-label > span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 .sidebar-account {
@@ -334,7 +334,7 @@ body,
 .sidebar-account small {
   display: block;
   color: var(--text-faint);
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 4px;
 }
 .sidebar-account > svg {
@@ -385,7 +385,7 @@ body,
   margin-top: -3px;
 }
 .amex-mark {
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: -0.5px;
@@ -395,7 +395,7 @@ body,
 .sidebar-account .account-dots {
   margin-left: auto;
   color: var(--text-faint);
-  font-size: 9px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.4px;
 }
@@ -408,7 +408,7 @@ body,
   gap: 8px;
   padding: 10px 10px 23px;
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: 11px;
   white-space: nowrap;
   line-height: 1.5;
 }
@@ -416,7 +416,7 @@ body,
   color: var(--text-faint);
   display: block;
   margin-top: 2px;
-  font-size: 9px;
+  font-size: 11px;
 }
 .tiny-leaf {
   color: #92ab86;
@@ -485,7 +485,7 @@ body,
 }
 .profile-info small {
   color: var(--text-faint);
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 5px;
 }
 .mobile-close,
@@ -547,7 +547,7 @@ body,
 kbd {
   font-family: inherit;
   font-weight: 450;
-  font-size: 9px;
+  font-size: 11px;
 }
 .global-search kbd {
   display: flex;
@@ -599,7 +599,7 @@ kbd {
   border-radius: 50%;
   background: #ecded2;
   color: #80614c;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
 }
 .main-content {
@@ -615,7 +615,7 @@ kbd {
   margin-bottom: 26px;
 }
 .welcome-line {
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 550;
   letter-spacing: 1.3px;
   color: var(--text-faint);
@@ -805,7 +805,7 @@ h1 {
 }
 .comparison-label {
   color: var(--text-faint);
-  font-size: 9px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .sparkline {
@@ -880,7 +880,7 @@ h1 {
 .segmented-control button {
   padding: 5px 10px;
   border-radius: 4px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-secondary);
   line-height: 1.4;
   white-space: nowrap;
@@ -922,7 +922,7 @@ h1 {
   align-items: center;
   gap: 4px;
   color: var(--green);
-  font-size: 9px;
+  font-size: 11px;
   font-family: "Inter Variable", sans-serif;
   font-weight: 450;
   letter-spacing: 0;
@@ -932,7 +932,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 15px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-secondary);
 }
 .chart-legend > span,
@@ -1039,7 +1039,7 @@ h1 {
   width: 121px;
 }
 .donut-center > span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-secondary);
   margin-bottom: 6px;
 }
@@ -1050,7 +1050,7 @@ h1 {
   letter-spacing: -0.7px;
 }
 .donut-center > small {
-  font-size: 8px;
+  font-size: 11px;
   color: var(--text-faint);
   margin-top: 6px;
 }
@@ -1067,7 +1067,7 @@ h1 {
   min-width: 0;
   border-radius: 4px;
   padding: 5px 0;
-  font-size: 9px;
+  font-size: 11px;
 }
 .category-legend button:hover {
   background: var(--hover);
@@ -1084,7 +1084,7 @@ h1 {
   white-space: nowrap;
 }
 .category-legend button > strong {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 500;
   margin-left: auto;
 }
@@ -1103,7 +1103,7 @@ h1 {
   gap: 6px;
   color: var(--text-secondary);
   padding: 4px 0 4px 6px;
-  font-size: 9px;
+  font-size: 11px;
 }
 .plain-select:hover {
   color: var(--text);
@@ -1111,7 +1111,7 @@ h1 {
 .cashflow-legend {
   margin-top: 18px;
   gap: 17px;
-  font-size: 9px;
+  font-size: 11px;
 }
 .cashflow-chart {
   height: 226px;
@@ -1166,7 +1166,7 @@ h1 {
   padding: 1px 5px;
   border: 1px solid var(--border);
   border-radius: 4px;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--text-faint);
 }
@@ -1209,7 +1209,7 @@ thead {
   color: var(--text-faint);
 }
 th {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 450;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
@@ -1268,7 +1268,7 @@ tbody tr:last-child td {
 }
 .merchant-cell small {
   color: var(--text-faint);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.25;
 }
 .merchant-icon {
@@ -1356,7 +1356,7 @@ tbody tr:last-child td {
 }
 .uber-letter {
   color: var(--text);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: -0.5px;
   font-weight: 600;
 }
@@ -1409,7 +1409,7 @@ tbody tr:last-child td {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-secondary);
   padding: 4px 6px;
   border: 1px solid var(--border);
@@ -1445,7 +1445,7 @@ tbody tr:last-child td {
   font-variant-numeric: tabular-nums;
 }
 th.amount-cell {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 450;
 }
 th.amount-cell button {
@@ -1463,7 +1463,7 @@ th.amount-cell button {
   min-height: 42px;
   border-top: 1px solid var(--border);
   color: var(--text-faint);
-  font-size: 8px;
+  font-size: 11px;
 }
 .pagination {
   display: flex;
@@ -1522,7 +1522,7 @@ th.amount-cell button {
 }
 .table-filters > select {
   max-width: 137px;
-  font-size: 9px;
+  font-size: 11px;
   padding: 7px;
   height: 31px;
   border: 1px solid var(--border);
@@ -1623,7 +1623,7 @@ th.amount-cell button {
   justify-content: space-between;
   gap: 16px;
   color: var(--text-faint);
-  font-size: 8px;
+  font-size: 11px;
   margin-top: 23px;
 }
 .page-footer > span {
@@ -1721,7 +1721,7 @@ th.amount-cell button {
   margin-bottom: 15px;
 }
 .date-inputs label {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 .date-inputs input {
@@ -1736,7 +1736,7 @@ th.amount-cell button {
   color: var(--text-faint);
   text-align: center;
   margin-top: 10px;
-  font-size: 8px;
+  font-size: 11px;
 }
 .account-popover {
   min-width: 265px;
@@ -1768,7 +1768,7 @@ th.amount-cell button {
   font-weight: 550;
 }
 .account-popover small {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 .account-popover > button > svg {
@@ -1826,13 +1826,13 @@ th.amount-cell button {
   align-items: center;
   gap: 5px;
   color: var(--green);
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 8px;
 }
 .notification-bottom {
   text-align: center;
   padding: 13px 0;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
   border-top: 1px solid var(--border);
 }
@@ -1902,7 +1902,7 @@ th.amount-cell button {
   gap: 20px;
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
   letter-spacing: 1px;
   font-weight: 500;
@@ -1992,7 +1992,7 @@ th.amount-cell button {
   letter-spacing: -0.6px;
 }
 .account-row-balance span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
   margin-top: 7px;
 }
@@ -2083,7 +2083,7 @@ th.amount-cell button {
   display: flex;
   justify-content: space-between;
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: 11px;
   margin: 12px 0 24px;
 }
 .budget-item .text-button {
@@ -2206,7 +2206,7 @@ th.amount-cell button {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--text-faint);
   margin-top: 15px;
   flex-wrap: wrap;
@@ -2302,7 +2302,7 @@ th.amount-cell button {
 }
 .status-label {
   font-family: "Inter Variable", sans-serif;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--green);
@@ -2337,7 +2337,7 @@ th.amount-cell button {
   gap: 5px;
 }
 .detail-list .reference {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 .field-label {
@@ -2450,7 +2450,7 @@ textarea {
 }
 .metric-comparison small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 7px;
   color: var(--text-faint);
 }
@@ -2506,7 +2506,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 9px;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.8px;
   color: var(--text-faint);
   margin-bottom: 11px;
@@ -2538,7 +2538,7 @@ textarea {
   font-weight: 550;
 }
 .search-result small {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 .search-result > svg {
@@ -2553,7 +2553,7 @@ textarea {
   margin-top: 17px;
   border-top: 1px solid var(--border);
   color: var(--text-faint);
-  font-size: 8px;
+  font-size: 11px;
 }
 .search-dialog-footer kbd {
   border: 1px solid var(--border);
@@ -2620,7 +2620,7 @@ textarea {
 }
 .settings-currency small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
   margin-top: 5px;
   font-weight: 400;
@@ -2640,7 +2640,7 @@ textarea {
 .settings-reset small {
   display: block;
   color: var(--text-faint);
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 6px;
 }
 .settings-reset button {
@@ -2677,7 +2677,7 @@ textarea {
   gap: 6px;
   padding-top: 18px;
   border-top: 1px solid var(--border);
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
   flex-wrap: wrap;
 }
@@ -2847,7 +2847,7 @@ textarea {
     font-size: 12px;
   }
   .merchant-cell small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .amount-cell {
     font-size: 12px;
@@ -2876,7 +2876,7 @@ textarea {
     font-size: 25px;
   }
   .welcome-line {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 1px;
   }
   .page-heading {
@@ -2887,7 +2887,7 @@ textarea {
   }
   .filter-button {
     padding: 9px 9px;
-    font-size: 9px;
+    font-size: 11px;
     gap: 6px;
   }
   .export-button {
@@ -2931,7 +2931,7 @@ textarea {
     font-size: 12px;
   }
   .panel-heading p {
-    font-size: 9px;
+    font-size: 11px;
   }
   .balance-subhead {
     margin-top: 21px;
@@ -2941,7 +2941,7 @@ textarea {
   }
   .chart-legend {
     gap: 9px;
-    font-size: 7px;
+    font-size: 11px;
   }
   .donut-chart {
     height: 190px;
@@ -2954,7 +2954,7 @@ textarea {
   }
   .category-legend button > span,
   .category-legend button > strong {
-    font-size: 9px;
+    font-size: 11px;
   }
   .table-actions {
     gap: 9px;
@@ -2984,14 +2984,14 @@ textarea {
     font-size: 10px;
   }
   .merchant-cell small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .category-tag {
-    font-size: 9px;
+    font-size: 11px;
     padding: 4px 5px;
   }
   .date-cell {
-    font-size: 9px;
+    font-size: 11px;
   }
   .amount-cell {
     font-size: 10px;
@@ -3043,7 +3043,7 @@ textarea {
     font-size: 21px;
   }
   .subtle-positive {
-    font-size: 8px;
+    font-size: 11px;
   }
   .category-legend {
     grid-template-columns: 1fr;
@@ -3054,7 +3054,7 @@ textarea {
   }
   .category-legend button > span,
   .category-legend button > strong {
-    font-size: 8px;
+    font-size: 11px;
   }
   .donut-chart {
     height: 151px;
@@ -3066,7 +3066,7 @@ textarea {
     font-size: 18px;
   }
   .panel-heading p {
-    font-size: 8px;
+    font-size: 11px;
   }
   .secondary-grid {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
@@ -3075,7 +3075,7 @@ textarea {
     gap: 7px;
   }
   .plain-select {
-    font-size: 8px;
+    font-size: 11px;
     gap: 3px;
   }
   .merchant-cell {
@@ -3173,7 +3173,7 @@ textarea {
     font-size: 27px;
   }
   .welcome-line {
-    font-size: 8px;
+    font-size: 11px;
   }
   .global-search {
     width: 200px;
@@ -3195,12 +3195,12 @@ textarea {
     flex-direction: column;
     gap: 5px;
     align-items: flex-start;
-    font-size: 8px;
+    font-size: 11px;
   }
   .cashflow-legend {
     flex-direction: row;
     gap: 14px;
-    font-size: 9px;
+    font-size: 11px;
   }
   .category-legend {
     grid-template-columns: 1fr 1fr;
@@ -3208,7 +3208,7 @@ textarea {
   }
   .category-legend button > span,
   .category-legend button > strong {
-    font-size: 7px;
+    font-size: 11px;
   }
   .donut-chart {
     height: 190px;
@@ -3264,7 +3264,7 @@ textarea {
     margin-bottom: 23px;
   }
   .welcome-line {
-    font-size: 8px;
+    font-size: 11px;
     margin-bottom: 10px;
   }
   h1 {
@@ -3310,7 +3310,7 @@ textarea {
     gap: 5px;
   }
   .comparison-label {
-    font-size: 8px;
+    font-size: 11px;
   }
   .sparkline {
     width: 70px;
@@ -3338,14 +3338,14 @@ textarea {
   .chart-legend {
     flex-direction: row;
     gap: 11px;
-    font-size: 8px;
+    font-size: 11px;
     align-items: center;
   }
   .balance-subhead {
     align-items: center;
   }
   .subtle-positive {
-    font-size: 9px;
+    font-size: 11px;
   }
   .category-legend {
     grid-template-columns: repeat(3, 1fr);
@@ -3353,7 +3353,7 @@ textarea {
   }
   .category-legend button > span,
   .category-legend button > strong {
-    font-size: 8px;
+    font-size: 11px;
   }
   .category-legend button {
     padding: 7px 0;
@@ -3391,7 +3391,7 @@ textarea {
     font-size: 10px;
   }
   .merchant-cell small {
-    font-size: 8px;
+    font-size: 11px;
   }
   .merchant-icon {
     width: 31px;
@@ -3405,10 +3405,10 @@ textarea {
     font-size: 10px;
   }
   .date-cell {
-    font-size: 9px;
+    font-size: 11px;
   }
   .category-tag {
-    font-size: 8px;
+    font-size: 11px;
   }
   .transactions-panel:not(.full-table) table {
     min-width: 0;
@@ -3423,7 +3423,7 @@ textarea {
     flex-wrap: wrap;
     justify-content: center;
     row-gap: 13px;
-    font-size: 8px;
+    font-size: 11px;
     margin-top: 25px;
   }
   .date-popover {
@@ -3476,7 +3476,7 @@ textarea {
     font-size: 32px;
   }
   .demo-indicator {
-    font-size: 9px;
+    font-size: 11px;
   }
   .account-row {
     flex-wrap: wrap;
@@ -3587,7 +3587,7 @@ textarea {
     font-size: 26px;
   }
   .welcome-line {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 1px;
   }
   .header-actions {
@@ -3596,7 +3596,7 @@ textarea {
   }
   .filter-button {
     padding: 9px 8px;
-    font-size: 9px;
+    font-size: 11px;
     gap: 5px;
   }
   .filter-button > svg {
@@ -3634,7 +3634,7 @@ textarea {
     width: 51px;
   }
   .comparison-label {
-    font-size: 7px;
+    font-size: 11px;
   }
   .kpi-icon {
     width: 23px;
@@ -3648,7 +3648,7 @@ textarea {
   }
   .segmented-control button {
     padding: 5px 8px;
-    font-size: 8px;
+    font-size: 11px;
   }
   .balance-subhead {
     gap: 8px;
@@ -3660,10 +3660,10 @@ textarea {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    font-size: 7px;
+    font-size: 11px;
   }
   .subtle-positive {
-    font-size: 8px;
+    font-size: 11px;
   }
   .category-legend {
     grid-template-columns: 1fr 1fr;
@@ -3674,7 +3674,7 @@ textarea {
   }
   .category-legend button > span,
   .category-legend button > strong {
-    font-size: 9px;
+    font-size: 11px;
   }
   .donut-chart {
     height: 186px;
@@ -3682,7 +3682,7 @@ textarea {
   .cashflow-legend {
     flex-direction: row;
     gap: 16px;
-    font-size: 9px;
+    font-size: 11px;
   }
   .transactions-panel {
     padding: 0;
@@ -3700,19 +3700,19 @@ textarea {
     padding: 0 12px;
   }
   .transaction-summary > span > span {
-    font-size: 9px;
+    font-size: 11px;
   }
   .full-table .table-actions {
     gap: 6px;
   }
   .full-table .button.small-button {
-    font-size: 9px;
+    font-size: 11px;
   }
   .full-table .count-label {
     display: none;
   }
   .full-table .panel-heading p {
-    font-size: 9px;
+    font-size: 11px;
   }
   .full-table .table-search {
     width: 100%;
@@ -3730,7 +3730,7 @@ textarea {
     min-width: 103px;
   }
   .account-row-title p {
-    font-size: 8px;
+    font-size: 11px;
     gap: 5px;
   }
   .account-row-title h2 {
@@ -3766,7 +3766,7 @@ textarea {
     font-size: 13px;
   }
   .search-result-label > span {
-    font-size: 7px;
+    font-size: 11px;
   }
   .search-dialog-input input {
     font-size: 10px;
@@ -3778,13 +3778,13 @@ textarea {
     font-size: 10px;
   }
   .search-result small {
-    font-size: 8px;
+    font-size: 11px;
   }
   .search-result > svg {
     display: none;
   }
   .search-dialog-footer {
-    font-size: 7px;
+    font-size: 11px;
     gap: 7px;
   }
 }
@@ -3795,7 +3795,7 @@ textarea {
     letter-spacing: -0.8px;
   }
   .kpi-top {
-    font-size: 9px;
+    font-size: 11px;
   }
   .kpi-icon {
     width: 21px;
@@ -3809,7 +3809,7 @@ textarea {
     gap: 3px;
   }
   .comparison-label {
-    font-size: 7px;
+    font-size: 11px;
   }
   .date-popover {
     width: calc(100vw - 30px);
