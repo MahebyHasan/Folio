@@ -73,11 +73,18 @@ import { DashboardDialog, METRIC_LABELS, type ModalState } from './components/Di
 
 type Page = 'Overview' | 'Transactions' | 'Accounts' | 'Budgets' | 'Savings goals' | 'Reports';
 
-function useStoredState<T>(key: string, initial: T) {
+function useStoredState<T>(
+  key: string,
+  initial: T,
+  migrate?: (stored: unknown) => T,
+) {
   const [state, setState] = useState<T>(() => {
     try {
       const stored = localStorage.getItem(key);
-      return stored ? (JSON.parse(stored) as T) : initial;
+      if (!stored) return initial;
+      const parsed = JSON.parse(stored);
+      if (migrate) return migrate(parsed);
+      return parsed as T;
     } catch {
       return initial;
     }
