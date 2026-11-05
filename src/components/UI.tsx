@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { motion } from "motion/react";
-import { X } from "lucide-react";
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { motion } from 'motion/react';
+import { X } from 'lucide-react';
 
 export function Dialog({
   title,
@@ -23,21 +23,17 @@ export function Dialog({
   useEffect(() => {
     const previous = document.activeElement as HTMLElement;
     const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
     const focusTimer = window.setTimeout(() => {
-      const firstField = ref.current?.querySelector<HTMLElement>(
-        "input, textarea, select",
-      );
-      (
-        firstField || ref.current?.querySelector<HTMLElement>("button")
-      )?.focus();
+      const firstField = ref.current?.querySelector<HTMLElement>('input, textarea, select');
+      (firstField || ref.current?.querySelector<HTMLElement>('button'))?.focus();
     }, 80);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeRef.current();
-      if (event.key !== "Tab") return;
+      if (event.key === 'Escape') closeRef.current();
+      if (event.key !== 'Tab') return;
       const focusables = [
         ...(ref.current?.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), input:not(:disabled), select, textarea, [tabindex="0"]',
+          'button:not(:disabled), input:not(:disabled), select, textarea, [tabindex="0"]'
         ) || []),
       ];
       const first = focusables[0],
@@ -50,11 +46,11 @@ export function Dialog({
         first?.focus();
       }
     };
-    document.addEventListener("keydown", onKey);
+    document.addEventListener('keydown', onKey);
     return () => {
       clearTimeout(focusTimer);
       document.body.style.overflow = overflow;
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener('keydown', onKey);
       previous?.focus();
     };
   }, []);
@@ -64,13 +60,13 @@ export function Dialog({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={(event) => {
+      onClick={event => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <motion.div
         ref={ref}
-        className={`dialog ${wide ? "wide-dialog" : ""}`}
+        className={`dialog ${wide ? 'wide-dialog' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -84,24 +80,20 @@ export function Dialog({
             <h2 id={titleId}>{title}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button
-            className="icon-button"
-            onClick={onClose}
-            aria-label="Close dialog"
-          >
+          <button className="icon-button" onClick={onClose} aria-label="Close dialog">
             <X size={19} />
           </button>
         </div>
         <div className="dialog-body">{children}</div>
       </motion.div>
     </motion.div>,
-    document.body,
+    document.body
   );
 }
 
 export function Logo({ small = false }: { small?: boolean }) {
   return (
-    <span className={`brand ${small ? "small-brand" : ""}`}>
+    <span className={`brand ${small ? 'small-brand' : ''}`}>
       <span className="brand-symbol">
         <i />
         <i />

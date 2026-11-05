@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useState } from "react";
-import { useReducedMotion } from "motion/react";
+import { useEffect, useId, useMemo, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import {
   Area,
   AreaChart,
@@ -15,7 +15,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from "recharts";
+} from 'recharts';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -23,7 +23,7 @@ import {
   CircleHelp,
   TrendingDown,
   TrendingUp,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   CATEGORIES,
   accountBalance,
@@ -36,7 +36,7 @@ import {
   shortMoney,
   type Transaction,
   type DateRange,
-} from "../data";
+} from '../data';
 
 type ChartProps = {
   transactions: Transaction[];
@@ -50,9 +50,7 @@ type TooltipEntry = {
   payload?: { fullLabel?: string; name?: string };
 };
 
-const EMPTY_SPENDING = [
-  { name: "No spending", value: 1, color: "var(--border)" },
-];
+const EMPTY_SPENDING = [{ name: 'No spending', value: 1, color: 'var(--border)' }];
 
 function ChartTooltip({
   active,
@@ -70,7 +68,7 @@ function ChartTooltip({
         {payload[0]?.payload?.fullLabel || label || payload[0]?.name}
       </div>
       {payload
-        .filter((p) => p.value !== undefined)
+        .filter(p => p.value !== undefined)
         .map((entry, i) => (
           <div className="tooltip-row" key={i}>
             <span>
@@ -86,7 +84,7 @@ function ChartTooltip({
 
 export function Sparkline({
   values,
-  color = "#2d8760",
+  color = '#2d8760',
   id,
 }: {
   values: number[];
@@ -95,24 +93,20 @@ export function Sparkline({
 }) {
   const reduceMotion = useReducedMotion();
   const data = useMemo(
-    () =>
-      (values.length > 1 ? values : [0, ...values]).map((value) => ({ value })),
-    [values],
+    () => (values.length > 1 ? values : [0, ...values]).map(value => ({ value })),
+    [values]
   );
   return (
     <div className="sparkline" aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart
-          data={data}
-          margin={{ top: 4, right: 0, left: 0, bottom: 1 }}
-        >
+        <AreaChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 1 }}>
           <defs>
             <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity={0.16} />
               <stop offset="100%" stopColor={color} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <YAxis hide domain={["dataMin - 5", "dataMax + 5"]} />
+          <YAxis hide domain={['dataMin - 5', 'dataMax + 5']} />
           <Area
             dataKey="value"
             type="monotone"
@@ -130,47 +124,37 @@ export function Sparkline({
 
 export function BalanceChart({ transactions, range, account }: ChartProps) {
   const [compare, setCompare] = useState(true);
-  const [view, setView] = useState<"balance" | "change">("balance");
-  const id = useId().replace(/:/g, "");
+  const [view, setView] = useState<'balance' | 'change'>('balance');
+  const id = useId().replace(/:/g, '');
   const series = useMemo(
     () => getBalanceSeries(transactions, range, account),
-    [transactions, range, account],
+    [transactions, range, account]
   );
-  const hasComparison = previousRange(range).start >= "2025-10-01";
+  const hasComparison = previousRange(range).start >= '2025-10-01';
   const openingDate = parseDate(range.start);
   openingDate.setDate(openingDate.getDate() - 1);
   const previousOpeningDate = parseDate(previousRange(range).start);
   previousOpeningDate.setDate(previousOpeningDate.getDate() - 1);
   const opening = accountBalance(transactions, isoDate(openingDate), account);
-  const previousOpening = accountBalance(
-    transactions,
-    isoDate(previousOpeningDate),
-    account,
-  );
+  const previousOpening = accountBalance(transactions, isoDate(previousOpeningDate), account);
   const data = useMemo(
     () =>
-      series.map((point) => ({
+      series.map(point => ({
         ...point,
-        balance: view === "balance" ? point.balance : point.balance - opening,
-        previous:
-          view === "balance"
-            ? point.previous
-            : point.previous - previousOpening,
+        balance: view === 'balance' ? point.balance : point.balance - opening,
+        previous: view === 'balance' ? point.previous : point.previous - previousOpening,
       })),
-    [series, view, opening, previousOpening],
+    [series, view, opening, previousOpening]
   );
   const current = series[series.length - 1]?.balance || 0;
   const gain = current - opening;
 
   return (
-    <section
-      className="panel balance-panel"
-      aria-label="Balance overview chart"
-    >
+    <section className="panel balance-panel" aria-label="Balance overview chart">
       <div className="panel-heading">
         <div>
           <h2>
-            Balance overview{" "}
+            Balance overview{' '}
             <span
               className="heading-info"
               title="Your combined account balance, including credit card liabilities."
@@ -182,25 +166,22 @@ export function BalanceChart({ transactions, range, account }: ChartProps) {
         </div>
         <div className="segmented-control">
           <button
-            className={view === "balance" ? "selected" : ""}
-            onClick={() => setView("balance")}
+            className={view === 'balance' ? 'selected' : ''}
+            onClick={() => setView('balance')}
           >
             Balance
           </button>
-          <button
-            className={view === "change" ? "selected" : ""}
-            onClick={() => setView("change")}
-          >
+          <button className={view === 'change' ? 'selected' : ''} onClick={() => setView('change')}>
             Growth
           </button>
         </div>
       </div>
       <div className="balance-subhead">
         <div className="chart-total">
-          {money(view === "balance" ? current : gain)}
-          <span className={`subtle-positive ${gain < 0 ? "text-red" : ""}`}>
+          {money(view === 'balance' ? current : gain)}
+          <span className={`subtle-positive ${gain < 0 ? 'text-red' : ''}`}>
             {gain >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
-            {gain >= 0 ? "+" : ""}
+            {gain >= 0 ? '+' : ''}
             {money(gain, 0)} this period
           </span>
         </div>
@@ -213,12 +194,12 @@ export function BalanceChart({ transactions, range, account }: ChartProps) {
             aria-label="Toggle previous period comparison"
             aria-pressed={compare && hasComparison}
             disabled={!hasComparison}
-            className={!compare || !hasComparison ? "muted-series" : ""}
+            className={!compare || !hasComparison ? 'muted-series' : ''}
             onClick={() => setCompare(!compare)}
             title={
               hasComparison
-                ? "Toggle previous period comparison"
-                : "No complete previous period in the sample data"
+                ? 'Toggle previous period comparison'
+                : 'No complete previous period in the sample data'
             }
           >
             <i className="legend-dot grey" />
@@ -228,30 +209,17 @@ export function BalanceChart({ transactions, range, account }: ChartProps) {
       </div>
       <div className="balance-chart chart-container">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={data}
-            margin={{ top: 10, right: 7, left: -9, bottom: 0 }}
-          >
+          <AreaChart data={data} margin={{ top: 10, right: 7, left: -9, bottom: 0 }}>
             <defs>
-              <linearGradient
-                id={`balance-gradient-${id}`}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
+              <linearGradient id={`balance-gradient-${id}`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#55a279" stopOpacity={0.18} />
                 <stop offset="100%" stopColor="#55a279" stopOpacity={0.015} />
               </linearGradient>
             </defs>
-            <CartesianGrid
-              stroke="var(--chart-grid)"
-              vertical={false}
-              strokeDasharray="3 4"
-            />
+            <CartesianGrid stroke="var(--chart-grid)" vertical={false} strokeDasharray="3 4" />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10, fill: "var(--text-faint)" }}
+              tick={{ fontSize: 10, fill: 'var(--text-faint)' }}
               axisLine={false}
               tickLine={false}
               minTickGap={40}
@@ -259,18 +227,18 @@ export function BalanceChart({ transactions, range, account }: ChartProps) {
             />
             <YAxis
               tickFormatter={shortMoney}
-              tick={{ fontSize: 10, fill: "var(--text-faint)" }}
+              tick={{ fontSize: 10, fill: 'var(--text-faint)' }}
               axisLine={false}
               tickLine={false}
               width={55}
               tickCount={5}
-              domain={["auto", "auto"]}
+              domain={['auto', 'auto']}
             />
             <Tooltip
               content={<ChartTooltip />}
               cursor={{
-                stroke: "var(--text-faint)",
-                strokeDasharray: "4 4",
+                stroke: 'var(--text-faint)',
+                strokeDasharray: '4 4',
                 strokeWidth: 1,
               }}
             />
@@ -284,7 +252,7 @@ export function BalanceChart({ transactions, range, account }: ChartProps) {
                 strokeDasharray="5 5"
                 fill="transparent"
                 animationDuration={700}
-                activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)" }}
+                activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface)' }}
               />
             )}
             <Area
@@ -296,7 +264,7 @@ export function BalanceChart({ transactions, range, account }: ChartProps) {
               dot={data.length === 1 ? { r: 4 } : false}
               fill={`url(#balance-gradient-${id})`}
               animationDuration={950}
-              activeDot={{ r: 5, stroke: "var(--surface)", strokeWidth: 3 }}
+              activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 3 }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -315,32 +283,27 @@ export function SpendingChart({
   const selected = useMemo(
     () =>
       transactions.filter(
-        (t) =>
+        t =>
           t.date >= range.start &&
           t.date <= range.end &&
-          t.kind === "expense" &&
-          (account === "all" || account === t.account),
+          t.kind === 'expense' &&
+          (account === 'all' || account === t.account)
       ),
-    [transactions, range, account],
+    [transactions, range, account]
   );
   const data = useMemo(
     () =>
-      CATEGORIES.map((c) => ({
+      CATEGORIES.map(c => ({
         ...c,
-        value: -selected
-          .filter((t) => t.category === c.name)
-          .reduce((sum, t) => sum + t.amount, 0),
+        value: -selected.filter(t => t.category === c.name).reduce((sum, t) => sum + t.amount, 0),
       })),
-    [selected],
+    [selected]
   );
   const total = data.reduce((sum, d) => sum + d.value, 0);
-  const hovered = data.find((c) => c.name === activeCategory);
+  const hovered = data.find(c => c.name === activeCategory);
 
   return (
-    <section
-      className="panel spending-panel"
-      aria-label="Spending by category chart"
-    >
+    <section className="panel spending-panel" aria-label="Spending by category chart">
       <div className="panel-heading">
         <div>
           <h2>Spending breakdown</h2>
@@ -376,16 +339,14 @@ export function SpendingChart({
               onMouseLeave={() => setActiveCategory(null)}
               onClick={(_, index) => total && onCategory(data[index].name)}
             >
-              {(total ? data : EMPTY_SPENDING).map((entry) => (
+              {(total ? data : EMPTY_SPENDING).map(entry => (
                 <Cell
                   key={entry.name}
                   fill={entry.color}
-                  opacity={
-                    activeCategory && activeCategory !== entry.name ? 0.45 : 1
-                  }
+                  opacity={activeCategory && activeCategory !== entry.name ? 0.45 : 1}
                   style={{
-                    cursor: total ? "pointer" : "default",
-                    transition: "opacity 180ms",
+                    cursor: total ? 'pointer' : 'default',
+                    transition: 'opacity 180ms',
                   }}
                 />
               ))}
@@ -394,7 +355,7 @@ export function SpendingChart({
           </PieChart>
         </ResponsiveContainer>
         <div className="donut-center">
-          <span>{hovered ? hovered.name : "Total spent"}</span>
+          <span>{hovered ? hovered.name : 'Total spent'}</span>
           <strong>{money(hovered ? hovered.value : total)}</strong>
           <small>
             {hovered && total
@@ -404,7 +365,7 @@ export function SpendingChart({
         </div>
       </div>
       <div className="category-legend">
-        {data.map((category) => (
+        {data.map(category => (
           <button
             key={category.name}
             onClick={() => onCategory(category.name)}
@@ -414,9 +375,7 @@ export function SpendingChart({
           >
             <i style={{ background: category.color }} />
             <span>{category.name}</span>
-            <strong>
-              {total ? Math.round((category.value / total) * 100) : 0}%
-            </strong>
+            <strong>{total ? Math.round((category.value / total) * 100) : 0}%</strong>
           </button>
         ))}
       </div>
@@ -426,9 +385,7 @@ export function SpendingChart({
 
 export function CashFlowChart({ transactions, range, account }: ChartProps) {
   const longRange =
-    (parseDate(range.end).getTime() - parseDate(range.start).getTime()) /
-      86400000 >
-    62;
+    (parseDate(range.end).getTime() - parseDate(range.start).getTime()) / 86400000 > 62;
   const [monthly, setMonthly] = useState(longRange);
   useEffect(() => {
     setMonthly(longRange);
@@ -437,16 +394,13 @@ export function CashFlowChart({ transactions, range, account }: ChartProps) {
   const [showExpenses, setShowExpenses] = useState(true);
   const data = useMemo(
     () => getCashFlow(transactions, range, account, monthly),
-    [transactions, range, account, monthly],
+    [transactions, range, account, monthly]
   );
   const income = data.reduce((sum, d) => sum + d.income, 0);
   const expenses = data.reduce((sum, d) => sum + d.expenses, 0);
   const net = income - expenses;
   return (
-    <section
-      className="panel cashflow-panel"
-      aria-label="Income and expenses chart"
-    >
+    <section className="panel cashflow-panel" aria-label="Income and expenses chart">
       <div className="panel-heading">
         <div>
           <h2>Cash flow</h2>
@@ -457,21 +411,21 @@ export function CashFlowChart({ transactions, range, account }: ChartProps) {
           onClick={() => setMonthly(!monthly)}
           aria-label="Change cash flow grouping"
         >
-          {monthly ? "Monthly" : "Weekly"}
+          {monthly ? 'Monthly' : 'Weekly'}
           <ChevronDown size={13} />
         </button>
       </div>
       <div className="chart-legend cashflow-legend">
         <button
           onClick={() => setShowIncome(!showIncome)}
-          className={showIncome ? "" : "muted-series"}
+          className={showIncome ? '' : 'muted-series'}
         >
           <i className="legend-dot green" />
           Income
         </button>
         <button
           onClick={() => setShowExpenses(!showExpenses)}
-          className={showExpenses ? "" : "muted-series"}
+          className={showExpenses ? '' : 'muted-series'}
         >
           <i className="legend-dot pale-green" />
           Expenses
@@ -479,19 +433,11 @@ export function CashFlowChart({ transactions, range, account }: ChartProps) {
       </div>
       <div className="cashflow-chart chart-container">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={data}
-            barGap={5}
-            margin={{ top: 8, right: 1, left: -17, bottom: 0 }}
-          >
-            <CartesianGrid
-              stroke="var(--chart-grid)"
-              vertical={false}
-              strokeDasharray="3 4"
-            />
+          <BarChart data={data} barGap={5} margin={{ top: 8, right: 1, left: -17, bottom: 0 }}>
+            <CartesianGrid stroke="var(--chart-grid)" vertical={false} strokeDasharray="3 4" />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 9, fill: "var(--text-faint)" }}
+              tick={{ fontSize: 9, fill: 'var(--text-faint)' }}
               axisLine={false}
               tickLine={false}
               tickMargin={10}
@@ -499,16 +445,13 @@ export function CashFlowChart({ transactions, range, account }: ChartProps) {
             />
             <YAxis
               tickFormatter={shortMoney}
-              tick={{ fontSize: 9, fill: "var(--text-faint)" }}
+              tick={{ fontSize: 9, fill: 'var(--text-faint)' }}
               axisLine={false}
               tickLine={false}
               width={48}
               tickCount={4}
             />
-            <Tooltip
-              content={<ChartTooltip />}
-              cursor={{ fill: "var(--hover)" }}
-            />
+            <Tooltip content={<ChartTooltip />} cursor={{ fill: 'var(--hover)' }} />
             {showIncome && (
               <Bar
                 name="Income"
@@ -537,8 +480,8 @@ export function CashFlowChart({ transactions, range, account }: ChartProps) {
           {net >= 0 ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}
           Net cash flow
         </span>
-        <strong className={net >= 0 ? "text-green" : "text-red"}>
-          {net >= 0 ? "+" : ""}
+        <strong className={net >= 0 ? 'text-green' : 'text-red'}>
+          {net >= 0 ? '+' : ''}
           {money(net)}
         </strong>
       </div>
@@ -546,18 +489,12 @@ export function CashFlowChart({ transactions, range, account }: ChartProps) {
   );
 }
 
-export function SmallLine({
-  values,
-  color,
-}: {
-  values: number[];
-  color: string;
-}) {
+export function SmallLine({ values, color }: { values: number[]; color: string }) {
   return (
     <div className="account-line">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={values.map((value) => ({ value }))}>
-          <YAxis hide domain={["auto", "auto"]} />
+        <LineChart data={values.map(value => ({ value }))}>
+          <YAxis hide domain={['auto', 'auto']} />
           <Line
             dataKey="value"
             type="monotone"

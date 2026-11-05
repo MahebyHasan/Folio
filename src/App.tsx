@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   ArrowDown,
   ArrowDownLeft,
@@ -37,7 +37,7 @@ import {
   Target,
   Wallet,
   X,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   ACCOUNTS,
   CATEGORIES,
@@ -58,29 +58,19 @@ import {
   type DateRange,
   type Goal,
   type Transaction,
-} from "./data";
+} from './data';
 import {
   BalanceChart,
   CashFlowChart,
   SmallLine,
   Sparkline,
   SpendingChart,
-} from "./components/Charts";
-import { TransactionsTable } from "./components/Transactions";
-import { Logo } from "./components/UI";
-import {
-  DashboardDialog,
-  METRIC_LABELS,
-  type ModalState,
-} from "./components/Dialogs";
+} from './components/Charts';
+import { TransactionsTable } from './components/Transactions';
+import { Logo } from './components/UI';
+import { DashboardDialog, METRIC_LABELS, type ModalState } from './components/Dialogs';
 
-type Page =
-  | "Overview"
-  | "Transactions"
-  | "Accounts"
-  | "Budgets"
-  | "Savings goals"
-  | "Reports";
+type Page = 'Overview' | 'Transactions' | 'Accounts' | 'Budgets' | 'Savings goals' | 'Reports';
 
 function useStoredState<T>(key: string, initial: T) {
   const [state, setState] = useState<T>(() => {
@@ -102,36 +92,36 @@ function useStoredState<T>(key: string, initial: T) {
 }
 
 const NAV_ITEMS: { name: Page; icon: typeof LayoutDashboard }[] = [
-  { name: "Overview", icon: LayoutDashboard },
-  { name: "Transactions", icon: ArrowDownLeft },
-  { name: "Accounts", icon: Wallet },
-  { name: "Budgets", icon: ChartNoAxesCombined },
-  { name: "Savings goals", icon: Target },
+  { name: 'Overview', icon: LayoutDashboard },
+  { name: 'Transactions', icon: ArrowDownLeft },
+  { name: 'Accounts', icon: Wallet },
+  { name: 'Budgets', icon: ChartNoAxesCombined },
+  { name: 'Savings goals', icon: Target },
 ];
 const PAGE_COPY: Record<Page, { title: string; description: string }> = {
   Overview: {
-    title: "Your money, at a glance.",
-    description: "A little clarity today. A little more possibility tomorrow.",
+    title: 'Your money, at a glance.',
+    description: 'A little clarity today. A little more possibility tomorrow.',
   },
   Transactions: {
-    title: "Every move, made clear.",
-    description: "The big picture starts with the little details.",
+    title: 'Every move, made clear.',
+    description: 'The big picture starts with the little details.',
   },
   Accounts: {
-    title: "All together. All yours.",
-    description: "One simple view of the places your money calls home.",
+    title: 'All together. All yours.',
+    description: 'One simple view of the places your money calls home.',
   },
   Budgets: {
-    title: "A little plan. More possibility.",
-    description: "Give every dollar a purpose, with room for real life.",
+    title: 'A little plan. More possibility.',
+    description: 'Give every dollar a purpose, with room for real life.',
   },
-  "Savings goals": {
-    title: "Good things are growing.",
-    description: "Turn your someday plans into a little everyday progress.",
+  'Savings goals': {
+    title: 'Good things are growing.',
+    description: 'Turn your someday plans into a little everyday progress.',
   },
   Reports: {
-    title: "Find the story in your numbers.",
-    description: "A clearer perspective on the way you earn, spend, and save.",
+    title: 'Find the story in your numbers.',
+    description: 'A clearer perspective on the way you earn, spend, and save.',
   },
 };
 const METRIC_ICONS = {
@@ -141,105 +131,91 @@ const METRIC_ICONS = {
   savings: PiggyBank,
 };
 const PRESETS = [
-  { label: "This month", range: DEFAULT_RANGE },
-  { label: "Last month", range: { start: "2026-04-01", end: "2026-04-30" } },
-  { label: "Last 3 months", range: { start: "2026-03-01", end: TODAY } },
-  { label: "Year to date", range: { start: "2026-01-01", end: TODAY } },
+  { label: 'This month', range: DEFAULT_RANGE },
+  { label: 'Last month', range: { start: '2026-04-01', end: '2026-04-30' } },
+  { label: 'Last 3 months', range: { start: '2026-03-01', end: TODAY } },
+  { label: 'Year to date', range: { start: '2026-01-01', end: TODAY } },
 ];
 
 export default function App() {
-  const [page, setPage] = useState<Page>("Overview");
+  const [page, setPage] = useState<Page>('Overview');
   const [range, setRange] = useState<DateRange>(DEFAULT_RANGE);
   const [draftRange, setDraftRange] = useState<DateRange>(DEFAULT_RANGE);
-  const [account, setAccount] = useState("all");
-  const [theme, setTheme] = useStoredState<"light" | "dark">(
-    "folio-theme",
-    "light",
-  );
-  const [name, setName] = useStoredState("folio-name", "Alex Morgan");
+  const [account, setAccount] = useState('all');
+  const [theme, setTheme] = useStoredState<'light' | 'dark'>('folio-theme', 'light');
+  const [name, setName] = useStoredState('folio-name', 'Alex Morgan');
   const [transactions, setTransactions] = useStoredState<Transaction[]>(
-    "folio-transactions-v2",
-    SAMPLE_TRANSACTIONS,
+    'folio-transactions-v2',
+    SAMPLE_TRANSACTIONS
   );
-  const [goals, setGoals] = useStoredState<Goal[]>(
-    "folio-goals",
-    DEFAULT_GOALS,
-  );
+  const [goals, setGoals] = useStoredState<Goal[]>('folio-goals', DEFAULT_GOALS);
   const [budgets, setBudgets] = useStoredState<Record<string, number>>(
-    "folio-budgets",
-    Object.fromEntries(CATEGORIES.map((c) => [c.name, c.budget])),
+    'folio-budgets',
+    Object.fromEntries(CATEGORIES.map(c => [c.name, c.budget]))
   );
-  const [popover, setPopover] = useState<
-    "date" | "account" | "notifications" | null
-  >(null);
+  const [popover, setPopover] = useState<'date' | 'account' | 'notifications' | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
-  const [toast, setToast] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [toast, setToast] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [notificationsRead, setNotificationsRead] = useState(false);
 
   const filtered = useMemo(
     () => filterTransactions(transactions, range, account),
-    [transactions, range, account],
+    [transactions, range, account]
   );
   const summary = useMemo(
     () => getSummary(transactions, range, account),
-    [transactions, range, account],
+    [transactions, range, account]
   );
   const previous = useMemo(
     () => getSummary(transactions, previousRange(range), account),
-    [transactions, range, account],
+    [transactions, range, account]
   );
   const balances = useMemo(
     () => getBalanceSeries(transactions, range, account),
-    [transactions, range, account],
+    [transactions, range, account]
   );
   const cashflow = useMemo(
     () => getCashFlow(transactions, range, account),
-    [transactions, range, account],
+    [transactions, range, account]
   );
   // Stable series prevent incidental UI changes from replaying chart animations.
   const sparklines = useMemo(
     () => ({
-      balance: balances.map((point) => point.balance),
+      balance: balances.map(point => point.balance),
       income: cashflow.map((_, index) =>
-        cashflow
-          .slice(0, index + 1)
-          .reduce((sum, point) => sum + point.income, 0),
+        cashflow.slice(0, index + 1).reduce((sum, point) => sum + point.income, 0)
       ),
-      expenses: cashflow.map((point) => point.expenses),
-      savings: cashflow.map((point) =>
-        point.income
-          ? ((point.income - point.expenses) / point.income) * 100
-          : 0,
+      expenses: cashflow.map(point => point.expenses),
+      savings: cashflow.map(point =>
+        point.income ? ((point.income - point.expenses) / point.income) * 100 : 0
       ),
     }),
-    [balances, cashflow],
+    [balances, cashflow]
   );
-  const hasComparison = previousRange(range).start >= "2025-10-01";
-  const selectedAccount = ACCOUNTS.find((a) => a.id === account);
-  const firstName = name.trim().split(" ")[0] || "Alex";
+  const hasComparison = previousRange(range).start >= '2025-10-01';
+  const selectedAccount = ACCOUNTS.find(a => a.id === account);
+  const firstName = name.trim().split(' ')[0] || 'Alex';
   const initials =
     name
       .trim()
       .split(/\s+/)
-      .map((n) => n[0])
+      .map(n => n[0])
       .slice(0, 2)
-      .join("") || "AM";
+      .join('') || 'AM';
   const dateIsValid =
     !!draftRange.start &&
     !!draftRange.end &&
     draftRange.start <= draftRange.end &&
-    draftRange.start >= "2025-10-01" &&
+    draftRange.start >= '2025-10-01' &&
     draftRange.end <= TODAY;
   const budgetPeriodMultiplier = useMemo(() => {
     let total = 0;
     const current = parseDate(range.start),
       end = parseDate(range.end);
     while (current <= end) {
-      total +=
-        1 /
-        new Date(current.getFullYear(), current.getMonth() + 1, 0).getDate();
+      total += 1 / new Date(current.getFullYear(), current.getMonth() + 1, 0).getDate();
       current.setDate(current.getDate() + 1);
     }
     return total;
@@ -251,17 +227,17 @@ export default function App() {
   }, [theme]);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 4200);
+    const timer = setTimeout(() => setToast(''), 4200);
     return () => clearTimeout(timer);
   }, [toast]);
   useLayoutEffect(() => {
     if (!popover) return;
     const element = document.querySelector<HTMLElement>(
-      `.${popover === "notifications" ? "notification" : popover}-popover`,
+      `.${popover === 'notifications' ? 'notification' : popover}-popover`
     );
     if (!element) return;
     const position = () => {
-      element.style.translate = "0px 0px";
+      element.style.translate = '0px 0px';
       const bounds = element.getBoundingClientRect();
       const shift =
         bounds.left < 12
@@ -272,30 +248,29 @@ export default function App() {
       element.style.translate = `${shift}px 0px`;
     };
     position();
-    window.addEventListener("resize", position);
-    return () => window.removeEventListener("resize", position);
+    window.addEventListener('resize', position);
+    return () => window.removeEventListener('resize', position);
   }, [popover]);
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setModal({ type: "search" });
+        setModal({ type: 'search' });
         setPopover(null);
       }
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         setPopover(null);
         setMobileNav(false);
       }
     };
     const handleOutside = (event: MouseEvent) => {
-      if (!(event.target as HTMLElement).closest(".popover-anchor"))
-        setPopover(null);
+      if (!(event.target as HTMLElement).closest('.popover-anchor')) setPopover(null);
     };
-    document.addEventListener("keydown", handleKey);
-    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener('keydown', handleKey);
+    document.addEventListener('mousedown', handleOutside);
     return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener('keydown', handleKey);
+      document.removeEventListener('mousedown', handleOutside);
     };
   }, []);
 
@@ -303,38 +278,36 @@ export default function App() {
     setPage(next);
     setMobileNav(false);
     setPopover(null);
-    setCategoryFilter("all");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setCategoryFilter('all');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function selectCategory(category: string) {
-    setPage("Transactions");
+    setPage('Transactions');
     setCategoryFilter(category);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function download() {
     exportCSV(filtered, `folio-${range.start}-to-${range.end}.csv`);
-    setToast(
-      `Exported ${filtered.length} transactions. A little clarity, to go.`,
-    );
+    setToast(`Exported ${filtered.length} transactions. A little clarity, to go.`);
   }
   function resetDemo() {
     if (
       !window.confirm(
-        "Reset all demo transactions, budgets, and goals? Your personal notes and changes will be removed.",
+        'Reset all demo transactions, budgets, and goals? Your personal notes and changes will be removed.'
       )
     )
       return;
     setTransactions(SAMPLE_TRANSACTIONS);
     setGoals(DEFAULT_GOALS);
-    setBudgets(Object.fromEntries(CATEGORIES.map((c) => [c.name, c.budget])));
+    setBudgets(Object.fromEntries(CATEGORIES.map(c => [c.name, c.budget])));
     setRange(DEFAULT_RANGE);
-    setAccount("all");
+    setAccount('all');
     setModal(null);
-    setToast("A fresh start. Your demo workspace has been reset.");
+    setToast('A fresh start. Your demo workspace has been reset.');
   }
 
   const sharedChartProps = { transactions, range, account };
-  const showFilters = page !== "Savings goals";
+  const showFilters = page !== 'Savings goals';
 
   return (
     <MotionConfig reducedMotion="user">
@@ -346,10 +319,10 @@ export default function App() {
             onClick={() => setMobileNav(false)}
           />
         )}
-        <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
+        <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
           <button
             className="brand-button"
-            onClick={() => navigate("Overview")}
+            onClick={() => navigate('Overview')}
             aria-label="Folio home"
           >
             <Logo />
@@ -373,36 +346,31 @@ export default function App() {
             {NAV_ITEMS.map(({ name: item, icon: Icon }) => (
               <button
                 key={item}
-                className={`nav-item ${page === item ? "nav-active" : ""}`}
+                className={`nav-item ${page === item ? 'nav-active' : ''}`}
                 onClick={() => navigate(item)}
-                aria-current={page === item ? "page" : undefined}
+                aria-current={page === item ? 'page' : undefined}
               >
                 {page === item && (
                   <motion.span
                     className="nav-active-background"
                     layoutId="nav-active"
-                    transition={{ type: "spring", stiffness: 450, damping: 38 }}
+                    transition={{ type: 'spring', stiffness: 450, damping: 38 }}
                   />
                 )}
                 <Icon size={18} strokeWidth={1.7} />
                 <span>{item}</span>
-                {item === "Transactions" && (
-                  <span className="nav-count">{filtered.length}</span>
-                )}
+                {item === 'Transactions' && <span className="nav-count">{filtered.length}</span>}
               </button>
             ))}
           </nav>
           <div className="nav-group-label insights-label">INSIGHTS</div>
           <nav aria-label="Reports">
             <button
-              className={`nav-item ${page === "Reports" ? "nav-active" : ""}`}
-              onClick={() => navigate("Reports")}
+              className={`nav-item ${page === 'Reports' ? 'nav-active' : ''}`}
+              onClick={() => navigate('Reports')}
             >
-              {page === "Reports" && (
-                <motion.span
-                  className="nav-active-background"
-                  layoutId="nav-active"
-                />
+              {page === 'Reports' && (
+                <motion.span className="nav-active-background" layoutId="nav-active" />
               )}
               <FileChartColumn size={18} strokeWidth={1.7} />
               <span>Reports</span>
@@ -413,20 +381,20 @@ export default function App() {
             <div className="nav-group-label">
               YOUR ACCOUNTS<span>3</span>
             </div>
-            {ACCOUNTS.map((a) => (
+            {ACCOUNTS.map(a => (
               <button
-                className={`sidebar-account ${account === a.id ? "account-selected" : ""}`}
+                className={`sidebar-account ${account === a.id ? 'account-selected' : ''}`}
                 key={a.id}
                 onClick={() => {
-                  setAccount(account === a.id ? "all" : a.id);
+                  setAccount(account === a.id ? 'all' : a.id);
                   setMobileNav(false);
                 }}
                 title={`Filter by ${a.name}`}
               >
                 <span className={`bank-mark bank-${a.id}`}>
-                  {a.id === "checking" ? (
+                  {a.id === 'checking' ? (
                     <span className="chase-mark" />
-                  ) : a.id === "savings" ? (
+                  ) : a.id === 'savings' ? (
                     <span className="ally-mark">a</span>
                   ) : (
                     <span className="amex-mark">
@@ -439,11 +407,11 @@ export default function App() {
                 <span>
                   {a.bank}
                   <small>
-                    {a.id === "credit"
-                      ? "Credit card"
-                      : a.id === "checking"
-                        ? "Checking account"
-                        : "Savings account"}
+                    {a.id === 'credit'
+                      ? 'Credit card'
+                      : a.id === 'checking'
+                        ? 'Checking account'
+                        : 'Savings account'}
                   </small>
                 </span>
                 {account === a.id ? (
@@ -464,25 +432,16 @@ export default function App() {
                 <small>That's what money is for.</small>
               </span>
             </div>
-            <button
-              className="nav-item"
-              onClick={() => setModal({ type: "settings" })}
-            >
+            <button className="nav-item" onClick={() => setModal({ type: 'settings' })}>
               <Settings2 size={18} strokeWidth={1.7} />
               <span>Settings</span>
             </button>
-            <button
-              className="nav-item"
-              onClick={() => setModal({ type: "help" })}
-            >
+            <button className="nav-item" onClick={() => setModal({ type: 'help' })}>
               <CircleHelp size={18} strokeWidth={1.7} />
               <span>Help & support</span>
               <ArrowUpRight size={13} className="nav-end-icon" />
             </button>
-            <button
-              className="profile-button"
-              onClick={() => setModal({ type: "settings" })}
-            >
+            <button className="profile-button" onClick={() => setModal({ type: 'settings' })}>
               <span className="avatar">
                 {initials}
                 <i />
@@ -506,20 +465,13 @@ export default function App() {
               >
                 <Menu size={20} />
               </button>
-              <PanelLeftClose
-                className="desktop-sidebar-icon"
-                size={18}
-                strokeWidth={1.6}
-              />
+              <PanelLeftClose className="desktop-sidebar-icon" size={18} strokeWidth={1.6} />
               <span className="breadcrumb-workspace">Workspace</span>
               <ChevronRight className="breadcrumb-chevron" size={13} />
               <strong>{page}</strong>
             </div>
             <div className="topbar-actions">
-              <button
-                className="global-search"
-                onClick={() => setModal({ type: "search" })}
-              >
+              <button className="global-search" onClick={() => setModal({ type: 'search' })}>
                 <Search size={16} />
                 <span>Search anything...</span>
                 <kbd>
@@ -529,11 +481,11 @@ export default function App() {
               <span className="topbar-divider" />
               <button
                 className="icon-button theme-button"
-                aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-                title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+                aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+                title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+                onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
               >
-                {theme === "light" ? (
+                {theme === 'light' ? (
                   <Moon size={18} strokeWidth={1.7} />
                 ) : (
                   <Sun size={18} strokeWidth={1.7} />
@@ -543,17 +495,13 @@ export default function App() {
                 <button
                   className="icon-button notification-button"
                   aria-label="Notifications"
-                  onClick={() =>
-                    setPopover(
-                      popover === "notifications" ? null : "notifications",
-                    )
-                  }
+                  onClick={() => setPopover(popover === 'notifications' ? null : 'notifications')}
                 >
                   <Bell size={18} strokeWidth={1.7} />
                   {!notificationsRead && <i />}
                 </button>
                 <AnimatePresence>
-                  {popover === "notifications" && (
+                  {popover === 'notifications' && (
                     <motion.div
                       className="popover notification-popover"
                       initial={{ opacity: 0, y: 5 }}
@@ -567,18 +515,13 @@ export default function App() {
                           aria-label="Mark all notifications as read"
                           onClick={() => {
                             setNotificationsRead(true);
-                            setToast(
-                              "All caught up. Notifications marked as read.",
-                            );
+                            setToast('All caught up. Notifications marked as read.');
                           }}
                         >
                           <CheckCheck size={18} />
                         </button>
                       </div>
-                      <button
-                        className="notification-item"
-                        onClick={() => navigate("Reports")}
-                      >
+                      <button className="notification-item" onClick={() => navigate('Reports')}>
                         <span>
                           <FileChartColumn size={18} />
                         </span>
@@ -593,21 +536,19 @@ export default function App() {
                       </button>
                       <button
                         className="notification-item"
-                        onClick={() => navigate("Savings goals")}
+                        onClick={() => navigate('Savings goals')}
                       >
                         <span>
                           <PiggyBank size={18} />
                         </span>
                         <div>
                           <strong>
-                            {summary.net >= 0
-                              ? "Room to grow"
-                              : "A moment to check in"}
+                            {summary.net >= 0 ? 'Room to grow' : 'A moment to check in'}
                           </strong>
                           <p>
                             {summary.net >= 0
                               ? `You earned ${money(summary.net, 0)} more than you spent this period.`
-                              : "Your spending is above your income this period."}
+                              : 'Your spending is above your income this period.'}
                           </p>
                           <small>
                             Visit your goals
@@ -615,16 +556,14 @@ export default function App() {
                           </small>
                         </div>
                       </button>
-                      <div className="notification-bottom">
-                        Insights from your demo workspace
-                      </div>
+                      <div className="notification-bottom">Insights from your demo workspace</div>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
               <button
                 className="topbar-avatar"
-                onClick={() => setModal({ type: "settings" })}
+                onClick={() => setModal({ type: 'settings' })}
                 aria-label="Open profile settings"
               >
                 {initials}
@@ -635,12 +574,10 @@ export default function App() {
           <main className="main-content">
             <div className="page-heading">
               <div>
-                <div className="welcome-line">
-                  YOUR PERSONAL FINANCE, SIMPLIFIED
-                </div>
+                <div className="welcome-line">YOUR PERSONAL FINANCE, SIMPLIFIED</div>
                 <h1>{PAGE_COPY[page].title}</h1>
                 <p>
-                  {page === "Overview" ? (
+                  {page === 'Overview' ? (
                     <>Welcome back, {firstName}. Here's the big picture.</>
                   ) : (
                     PAGE_COPY[page].description
@@ -652,19 +589,19 @@ export default function App() {
                   <>
                     <div className="popover-anchor">
                       <button
-                        className={`button filter-button date-filter ${popover === "date" ? "button-open" : ""}`}
+                        className={`button filter-button date-filter ${popover === 'date' ? 'button-open' : ''}`}
                         onClick={() => {
                           setDraftRange(range);
-                          setPopover(popover === "date" ? null : "date");
+                          setPopover(popover === 'date' ? null : 'date');
                         }}
-                        aria-expanded={popover === "date"}
+                        aria-expanded={popover === 'date'}
                       >
                         <CalendarDays size={15} />
                         <span>{rangeLabel(range)}</span>
                         <ChevronDown size={13} />
                       </button>
                       <AnimatePresence>
-                        {popover === "date" && (
+                        {popover === 'date' && (
                           <motion.div
                             className="popover date-popover"
                             initial={{ opacity: 0, y: 5 }}
@@ -676,14 +613,14 @@ export default function App() {
                               <CalendarDays size={16} />
                             </div>
                             <div className="date-presets">
-                              {PRESETS.map((preset) => (
+                              {PRESETS.map(preset => (
                                 <button
                                   key={preset.label}
                                   className={
                                     range.start === preset.range.start &&
                                     range.end === preset.range.end
-                                      ? "preset-active"
-                                      : ""
+                                      ? 'preset-active'
+                                      : ''
                                   }
                                   onClick={() => {
                                     setRange(preset.range);
@@ -692,15 +629,11 @@ export default function App() {
                                 >
                                   {preset.label}
                                   {range.start === preset.range.start &&
-                                    range.end === preset.range.end && (
-                                      <Check size={14} />
-                                    )}
+                                    range.end === preset.range.end && <Check size={14} />}
                                 </button>
                               ))}
                             </div>
-                            <div className="custom-range-label">
-                              Or choose your own dates
-                            </div>
+                            <div className="custom-range-label">Or choose your own dates</div>
                             <div className="date-inputs">
                               <label>
                                 From
@@ -709,7 +642,7 @@ export default function App() {
                                   value={draftRange.start}
                                   min="2025-10-01"
                                   max={draftRange.end || TODAY}
-                                  onChange={(e) =>
+                                  onChange={e =>
                                     setDraftRange({
                                       ...draftRange,
                                       start: e.target.value,
@@ -722,9 +655,9 @@ export default function App() {
                                 <input
                                   type="date"
                                   value={draftRange.end}
-                                  min={draftRange.start || "2025-10-01"}
+                                  min={draftRange.start || '2025-10-01'}
                                   max={TODAY}
-                                  onChange={(e) =>
+                                  onChange={e =>
                                     setDraftRange({
                                       ...draftRange,
                                       end: e.target.value,
@@ -735,8 +668,7 @@ export default function App() {
                             </div>
                             {!dateIsValid && (
                               <p className="form-error">
-                                Choose dates between Oct 1, 2025 and May 31,
-                                2026.
+                                Choose dates between Oct 1, 2025 and May 31, 2026.
                               </p>
                             )}
                             <button
@@ -750,30 +682,22 @@ export default function App() {
                               Apply date range
                               <ArrowRight size={15} />
                             </button>
-                            <p className="date-demo-note">
-                              Sample data through May 31, 2026
-                            </p>
+                            <p className="date-demo-note">Sample data through May 31, 2026</p>
                           </motion.div>
                         )}
                       </AnimatePresence>
                     </div>
                     <div className="popover-anchor">
                       <button
-                        className={`button filter-button ${popover === "account" ? "button-open" : ""}`}
-                        onClick={() =>
-                          setPopover(popover === "account" ? null : "account")
-                        }
-                        aria-expanded={popover === "account"}
+                        className={`button filter-button ${popover === 'account' ? 'button-open' : ''}`}
+                        onClick={() => setPopover(popover === 'account' ? null : 'account')}
+                        aria-expanded={popover === 'account'}
                       >
-                        <span>
-                          {selectedAccount
-                            ? selectedAccount.bank
-                            : "All accounts"}
-                        </span>
+                        <span>{selectedAccount ? selectedAccount.bank : 'All accounts'}</span>
                         <ChevronDown size={13} />
                       </button>
                       <AnimatePresence>
-                        {popover === "account" && (
+                        {popover === 'account' && (
                           <motion.div
                             className="popover account-popover"
                             initial={{ opacity: 0, y: 5 }}
@@ -784,11 +708,9 @@ export default function App() {
                               <strong>See your money, your way</strong>
                             </div>
                             <button
-                              className={
-                                account === "all" ? "selected-account" : ""
-                              }
+                              className={account === 'all' ? 'selected-account' : ''}
                               onClick={() => {
-                                setAccount("all");
+                                setAccount('all');
                                 setPopover(null);
                               }}
                             >
@@ -799,21 +721,19 @@ export default function App() {
                                 <strong>All accounts</strong>
                                 <small>Your complete picture</small>
                               </span>
-                              {account === "all" && <Check size={15} />}
+                              {account === 'all' && <Check size={15} />}
                             </button>
-                            {ACCOUNTS.map((a) => (
+                            {ACCOUNTS.map(a => (
                               <button
                                 key={a.id}
-                                className={
-                                  account === a.id ? "selected-account" : ""
-                                }
+                                className={account === a.id ? 'selected-account' : ''}
                                 onClick={() => {
                                   setAccount(a.id);
                                   setPopover(null);
                                 }}
                               >
                                 <span className="account-option-icon">
-                                  {a.id === "credit" ? (
+                                  {a.id === 'credit' ? (
                                     <CreditCard size={17} />
                                   ) : (
                                     <Landmark size={17} />
@@ -843,10 +763,7 @@ export default function App() {
                     </button>
                   </>
                 ) : (
-                  <button
-                    className="button primary"
-                    onClick={() => setModal({ type: "add-goal" })}
-                  >
+                  <button className="button primary" onClick={() => setModal({ type: 'add-goal' })}>
                     <Plus size={16} />
                     New goal
                   </button>
@@ -862,31 +779,24 @@ export default function App() {
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.24 }}
               >
-                {(page === "Overview" || page === "Reports") && (
+                {(page === 'Overview' || page === 'Reports') && (
                   <>
                     <div className="kpi-grid">
-                      {(
-                        ["balance", "income", "expenses", "savings"] as const
-                      ).map((key, i) => {
+                      {(['balance', 'income', 'expenses', 'savings'] as const).map((key, i) => {
                         const Icon = METRIC_ICONS[key];
                         const change =
-                          key === "savings"
+                          key === 'savings'
                             ? summary.savings - previous.savings
                             : previous[key]
-                              ? ((summary[key] - previous[key]) /
-                                  Math.abs(previous[key])) *
-                                100
+                              ? ((summary[key] - previous[key]) / Math.abs(previous[key])) * 100
                               : 0;
-                        const positive =
-                          key === "expenses" ? change <= 0 : change >= 0;
+                        const positive = key === 'expenses' ? change <= 0 : change >= 0;
                         const values = sparklines[key];
                         return (
                           <motion.button
                             className="kpi-card"
                             key={key}
-                            onClick={() =>
-                              setModal({ type: "metric", metric: key })
-                            }
+                            onClick={() => setModal({ type: 'metric', metric: key })}
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: i * 0.06, duration: 0.35 }}
@@ -901,14 +811,14 @@ export default function App() {
                               className="kpi-value"
                               key={`${range.start}-${account}-${summary[key]}`}
                             >
-                              {key === "savings"
+                              {key === 'savings'
                                 ? `${summary.savings.toFixed(1)}%`
                                 : money(summary[key])}
                             </div>
                             <div className="kpi-bottom">
                               <div>
                                 <span
-                                  className={`trend ${positive ? "trend-positive" : "trend-negative"}`}
+                                  className={`trend ${positive ? 'trend-positive' : 'trend-negative'}`}
                                 >
                                   {hasComparison ? (
                                     <>
@@ -918,23 +828,19 @@ export default function App() {
                                         <ArrowDown size={11} />
                                       )}
                                       {Math.abs(change).toFixed(1)}
-                                      {key === "savings" ? " pts" : "%"}
+                                      {key === 'savings' ? ' pts' : '%'}
                                     </>
                                   ) : (
-                                    "N/A"
+                                    'N/A'
                                   )}
                                 </span>
                                 <span className="comparison-label">
-                                  {hasComparison
-                                    ? "vs. previous period"
-                                    : "No prior period"}
+                                  {hasComparison ? 'vs. previous period' : 'No prior period'}
                                 </span>
                               </div>
                               <Sparkline
                                 values={values}
-                                color={
-                                  key === "expenses" ? "#929d8b" : "#4b926c"
-                                }
+                                color={key === 'expenses' ? '#929d8b' : '#4b926c'}
                                 id={key}
                               />
                             </div>
@@ -944,20 +850,15 @@ export default function App() {
                     </div>
                     <div className="primary-chart-grid">
                       <BalanceChart {...sharedChartProps} />
-                      <SpendingChart
-                        {...sharedChartProps}
-                        onCategory={selectCategory}
-                      />
+                      <SpendingChart {...sharedChartProps} onCategory={selectCategory} />
                     </div>
-                    {page === "Overview" ? (
+                    {page === 'Overview' ? (
                       <div className="secondary-grid">
                         <CashFlowChart {...sharedChartProps} />
                         <TransactionsTable
                           transactions={filtered}
-                          onSelect={(transaction) =>
-                            setModal({ type: "transaction", transaction })
-                          }
-                          onViewAll={() => navigate("Transactions")}
+                          onSelect={transaction => setModal({ type: 'transaction', transaction })}
+                          onViewAll={() => navigate('Transactions')}
                         />
                       </div>
                     ) : (
@@ -967,13 +868,11 @@ export default function App() {
                           <span className="report-icon">
                             <Leaf size={25} />
                           </span>
-                          <div className="eyebrow">
-                            YOUR PERIOD IN PERSPECTIVE
-                          </div>
+                          <div className="eyebrow">YOUR PERIOD IN PERSPECTIVE</div>
                           <h2>
                             {summary.net >= 0
                               ? "You're making room for more."
-                              : "A little awareness goes a long way."}
+                              : 'A little awareness goes a long way.'}
                           </h2>
                           <p>
                             {summary.net >= 0
@@ -985,8 +884,8 @@ export default function App() {
                             Download your transactions
                           </button>
                           <small>
-                            {filtered.length} transactions across{" "}
-                            {account === "all" ? "3 accounts" : "1 account"}
+                            {filtered.length} transactions across{' '}
+                            {account === 'all' ? '3 accounts' : '1 account'}
                             <span />
                             {rangeLabel(range)}
                           </small>
@@ -995,7 +894,7 @@ export default function App() {
                     )}
                   </>
                 )}
-                {page === "Transactions" && (
+                {page === 'Transactions' && (
                   <>
                     <div className="transaction-summary">
                       <span>
@@ -1020,12 +919,8 @@ export default function App() {
                         </i>
                         <span>
                           Net cash flow
-                          <strong
-                            className={
-                              summary.net >= 0 ? "text-green" : "text-red"
-                            }
-                          >
-                            {summary.net >= 0 ? "+" : ""}
+                          <strong className={summary.net >= 0 ? 'text-green' : 'text-red'}>
+                            {summary.net >= 0 ? '+' : ''}
                             {money(summary.net)}
                           </strong>
                         </span>
@@ -1033,40 +928,33 @@ export default function App() {
                     </div>
                     <TransactionsTable
                       transactions={filtered}
-                      onSelect={(transaction) =>
-                        setModal({ type: "transaction", transaction })
-                      }
+                      onSelect={transaction => setModal({ type: 'transaction', transaction })}
                       full
                       initialCategory={categoryFilter}
-                      onClearCategory={() => setCategoryFilter("all")}
-                      onAdd={() => setModal({ type: "add-transaction" })}
+                      onClearCategory={() => setCategoryFilter('all')}
+                      onAdd={() => setModal({ type: 'add-transaction' })}
                     />
                   </>
                 )}
-                {page === "Accounts" && (
+                {page === 'Accounts' && (
                   <>
                     <div className="section-intro">
                       <div>
                         <span className="eyebrow">YOUR COMBINED BALANCE</span>
                         <h2>{money(summary.balance)}</h2>
-                        <p>
-                          Assets minus credit card balances. A more complete
-                          picture.
-                        </p>
+                        <p>Assets minus credit card balances. A more complete picture.</p>
                       </div>
                       <span className="demo-indicator">
                         <span />3 demo accounts
                       </span>
                     </div>
                     <div className="account-list">
-                      {ACCOUNTS.filter(
-                        (a) => account === "all" || a.id === account,
-                      ).map((a) => (
+                      {ACCOUNTS.filter(a => account === 'all' || a.id === account).map(a => (
                         <section className="account-row" key={a.id}>
                           <span className={`large-bank-mark bank-${a.id}`}>
-                            {a.id === "checking" ? (
+                            {a.id === 'checking' ? (
                               <Landmark size={26} />
-                            ) : a.id === "savings" ? (
+                            ) : a.id === 'savings' ? (
                               <PiggyBank size={26} />
                             ) : (
                               <CreditCard size={26} />
@@ -1081,30 +969,20 @@ export default function App() {
                             </p>
                           </div>
                           <SmallLine
-                            values={getBalanceSeries(
-                              transactions,
-                              range,
-                              a.id,
-                            ).map((s) => s.balance)}
+                            values={getBalanceSeries(transactions, range, a.id).map(s => s.balance)}
                             color={a.color}
                           />
                           <div className="account-row-balance">
-                            <strong>
-                              {money(
-                                accountBalance(transactions, range.end, a.id),
-                              )}
-                            </strong>
+                            <strong>{money(accountBalance(transactions, range.end, a.id))}</strong>
                             <span>
-                              {a.id === "credit"
-                                ? "Outstanding balance"
-                                : "Available balance"}
+                              {a.id === 'credit' ? 'Outstanding balance' : 'Available balance'}
                             </span>
                           </div>
                           <button
                             className="button"
                             onClick={() => {
                               setAccount(a.id);
-                              navigate("Transactions");
+                              navigate('Transactions');
                             }}
                           >
                             Transactions
@@ -1116,15 +994,14 @@ export default function App() {
                     <div className="account-disclaimer">
                       <ShieldCheck size={18} />
                       <p>
-                        A safe place to explore. These are sample accounts, not
-                        live bank connections. Your changes stay in this
-                        browser.
+                        A safe place to explore. These are sample accounts, not live bank
+                        connections. Your changes stay in this browser.
                       </p>
                     </div>
                     <BalanceChart {...sharedChartProps} />
                   </>
                 )}
-                {page === "Budgets" && (
+                {page === 'Budgets' && (
                   <>
                     <div className="budget-intro">
                       <div>
@@ -1132,14 +1009,12 @@ export default function App() {
                         <h2>
                           {money(summary.expenses)}
                           <span>
-                            {" "}
-                            /{" "}
+                            {' '}
+                            /{' '}
                             {money(
-                              Object.values(budgets).reduce(
-                                (s, b) => s + b,
-                                0,
-                              ) * budgetPeriodMultiplier,
-                              0,
+                              Object.values(budgets).reduce((s, b) => s + b, 0) *
+                                budgetPeriodMultiplier,
+                              0
                             )}
                           </span>
                         </h2>
@@ -1147,14 +1022,11 @@ export default function App() {
                           {money(
                             Math.max(
                               0,
-                              Object.values(budgets).reduce(
-                                (s, b) => s + b,
-                                0,
-                              ) *
+                              Object.values(budgets).reduce((s, b) => s + b, 0) *
                                 budgetPeriodMultiplier -
-                                summary.expenses,
-                            ),
-                          )}{" "}
+                                summary.expenses
+                            )
+                          )}{' '}
                           of breathing room this period.
                         </p>
                       </div>
@@ -1164,21 +1036,12 @@ export default function App() {
                       </span>
                     </div>
                     <div className="budget-grid">
-                      {CATEGORIES.map((category) => {
+                      {CATEGORIES.map(category => {
                         const spent = -filtered
-                          .filter(
-                            (t) =>
-                              t.category === category.name &&
-                              t.kind === "expense",
-                          )
+                          .filter(t => t.category === category.name && t.kind === 'expense')
                           .reduce((s, t) => s + t.amount, 0);
-                        const limit =
-                          budgets[category.name] * budgetPeriodMultiplier;
-                        const percentage = limit
-                          ? (spent / limit) * 100
-                          : spent
-                            ? 100
-                            : 0;
+                        const limit = budgets[category.name] * budgetPeriodMultiplier;
+                        const percentage = limit ? (spent / limit) * 100 : spent ? 100 : 0;
                         const overBudget = spent > limit;
                         return (
                           <section className="budget-item" key={category.name}>
@@ -1190,7 +1053,7 @@ export default function App() {
                                 aria-label={`Edit ${category.name} budget`}
                                 onClick={() =>
                                   setModal({
-                                    type: "budget",
+                                    type: 'budget',
                                     category: category.name,
                                   })
                                 }
@@ -1210,14 +1073,12 @@ export default function App() {
                                 }}
                                 transition={{ duration: 0.65 }}
                                 style={{
-                                  background: overBudget
-                                    ? "var(--red)"
-                                    : category.color,
+                                  background: overBudget ? 'var(--red)' : category.color,
                                 }}
                               />
                             </div>
                             <div className="budget-item-footer">
-                              <span className={overBudget ? "text-red" : ""}>
+                              <span className={overBudget ? 'text-red' : ''}>
                                 {overBudget
                                   ? `${money(spent - limit, 0)} over budget`
                                   : `${money(limit - spent, 0)} left to spend`}
@@ -1237,18 +1098,14 @@ export default function App() {
                     </div>
                   </>
                 )}
-                {page === "Savings goals" && (
+                {page === 'Savings goals' && (
                   <>
                     <div className="section-intro">
                       <div>
-                        <span className="eyebrow">
-                          SMALL STEPS, BIG POSSIBILITIES
-                        </span>
+                        <span className="eyebrow">SMALL STEPS, BIG POSSIBILITIES</span>
                         <h2>
                           {money(goals.reduce((s, g) => s + g.saved, 0))}
-                          <span className="inline-label">
-                            set aside for your future
-                          </span>
+                          <span className="inline-label">set aside for your future</span>
                         </h2>
                         <p>There is no one right pace. Just yours.</p>
                       </div>
@@ -1260,23 +1117,20 @@ export default function App() {
                     <div className="goals-grid">
                       {goals.map((goal, index) => {
                         const Icon =
-                          goal.icon === "shield"
+                          goal.icon === 'shield'
                             ? ShieldCheck
-                            : goal.icon === "home"
+                            : goal.icon === 'home'
                               ? House
                               : Plane;
                         return (
-                          <section
-                            className={`goal-item goal-color-${index % 3}`}
-                            key={goal.id}
-                          >
+                          <section className={`goal-item goal-color-${index % 3}`} key={goal.id}>
                             <div className="goal-icon">
                               <Icon size={27} strokeWidth={1.5} />
                             </div>
                             <h2>{goal.name}</h2>
                             <p>
                               {goal.saved >= goal.target
-                                ? "You made it. Take a moment to celebrate."
+                                ? 'You made it. Take a moment to celebrate.'
                                 : `${money(Math.max(0, goal.target - goal.saved), 0)} closer to something good.`}
                             </p>
                             <div className="goal-amount">
@@ -1293,14 +1147,11 @@ export default function App() {
                               />
                             </div>
                             <div className="goal-percent">
-                              {((goal.saved / goal.target) * 100).toFixed(0)}%
-                              of the way there
+                              {((goal.saved / goal.target) * 100).toFixed(0)}% of the way there
                             </div>
                             <button
                               className="button"
-                              onClick={() =>
-                                setModal({ type: "contribute", goal })
-                              }
+                              onClick={() => setModal({ type: 'contribute', goal })}
                             >
                               <Plus size={15} />
                               Add a contribution
@@ -1312,8 +1163,8 @@ export default function App() {
                     <div className="account-disclaimer">
                       <CircleHelp size={17} />
                       <p>
-                        Goals are your own personal tracker. Adding a
-                        contribution doesn't move money between accounts.
+                        Goals are your own personal tracker. Adding a contribution doesn't move
+                        money between accounts.
                       </p>
                     </div>
                   </>
@@ -1322,8 +1173,7 @@ export default function App() {
             </AnimatePresence>
             <footer className="page-footer">
               <span>
-                <ShieldCheck size={13} />A little clarity. A lot of peace of
-                mind.
+                <ShieldCheck size={13} />A little clarity. A lot of peace of mind.
               </span>
               <span>
                 <i />
@@ -1348,10 +1198,7 @@ export default function App() {
                 <Check size={16} />
               </span>
               {toast}
-              <button
-                aria-label="Dismiss notification"
-                onClick={() => setToast("")}
-              >
+              <button aria-label="Dismiss notification" onClick={() => setToast('')}>
                 <X size={15} />
               </button>
             </motion.div>
@@ -1364,7 +1211,7 @@ export default function App() {
               modal={modal}
               onClose={() => setModal(null)}
               onModal={setModal}
-              onExplore={() => navigate("Transactions")}
+              onExplore={() => navigate('Transactions')}
               onReset={resetDemo}
               notify={setToast}
               transactions={transactions}
