@@ -24,6 +24,11 @@ export type Goal = {
 
 export const TODAY = '2026-05-31';
 export const DEFAULT_RANGE: DateRange = { start: '2026-05-01', end: TODAY };
+export const DEMO_BOUNDS = {
+  open: '2025-10-01',
+  today: TODAY,
+  maxAmount: 10000000,
+} as const;
 export const ACCOUNTS = [
   {
     id: 'checking' as const,

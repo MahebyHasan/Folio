@@ -43,6 +43,7 @@ import {
   CATEGORIES,
   DEFAULT_GOALS,
   DEFAULT_RANGE,
+  DEMO_BOUNDS,
   SAMPLE_TRANSACTIONS,
   TODAY,
   accountBalance,
@@ -194,7 +195,7 @@ export default function App() {
     }),
     [balances, cashflow]
   );
-  const hasComparison = previousRange(range).start >= '2025-10-01';
+  const hasComparison = previousRange(range).start >= DEMO_BOUNDS.open;
   const selectedAccount = ACCOUNTS.find(a => a.id === account);
   const firstName = name.trim().split(' ')[0] || 'Alex';
   const initials =
@@ -208,7 +209,7 @@ export default function App() {
     !!draftRange.start &&
     !!draftRange.end &&
     draftRange.start <= draftRange.end &&
-    draftRange.start >= '2025-10-01' &&
+    draftRange.start >= DEMO_BOUNDS.open &&
     draftRange.end <= TODAY;
   const budgetPeriodMultiplier = useMemo(() => {
     let total = 0;
@@ -640,7 +641,7 @@ export default function App() {
                                 <input
                                   type="date"
                                   value={draftRange.start}
-                                  min="2025-10-01"
+                                  min={DEMO_BOUNDS.open}
                                   max={draftRange.end || TODAY}
                                   onChange={e =>
                                     setDraftRange({
@@ -655,7 +656,7 @@ export default function App() {
                                 <input
                                   type="date"
                                   value={draftRange.end}
-                                  min={draftRange.start || '2025-10-01'}
+                                  min={draftRange.start || DEMO_BOUNDS.open}
                                   max={TODAY}
                                   onChange={e =>
                                     setDraftRange({

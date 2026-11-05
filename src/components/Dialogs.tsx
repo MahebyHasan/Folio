@@ -15,6 +15,7 @@ import {
 import {
   ACCOUNTS,
   CATEGORIES,
+  DEMO_BOUNDS,
   TODAY,
   filterTransactions,
   formatDate,
@@ -135,7 +136,7 @@ export function DashboardDialog({
       !formName.trim() ||
       !Number.isFinite(value) ||
       value <= 0 ||
-      date < '2025-10-01' ||
+      date < DEMO_BOUNDS.open ||
       date > TODAY
     ) {
       setError('Please add a name, a positive amount, and a date within the demo period.');
@@ -195,7 +196,7 @@ export function DashboardDialog({
               Previous period<small>{rangeLabel(previousRange(range))}</small>
             </span>
             <strong>
-              {previousRange(range).start < '2025-10-01'
+              {previousRange(range).start < DEMO_BOUNDS.open
                 ? 'Not available'
                 : modal.metric === 'savings'
                   ? `${previous.savings.toFixed(1)}%`
@@ -447,7 +448,7 @@ export function DashboardDialog({
                 required
                 type="number"
                 min="0.01"
-                max="10000000"
+                max={DEMO_BOUNDS.maxAmount}
                 step="0.01"
                 placeholder="0.00"
                 value={amount}
@@ -463,7 +464,7 @@ export function DashboardDialog({
                 className="form-input"
                 required
                 type="date"
-                min="2025-10-01"
+                min={DEMO_BOUNDS.open}
                 max={TODAY}
                 value={date}
                 onChange={e => setDate(e.target.value)}
@@ -534,7 +535,7 @@ export function DashboardDialog({
             className="form-input large-input"
             type="number"
             min="0"
-            max="10000000"
+            max={DEMO_BOUNDS.maxAmount}
             step="1"
             required
             value={amount}
@@ -591,7 +592,7 @@ export function DashboardDialog({
             required
             type="number"
             min="1"
-            max="10000000"
+            max={DEMO_BOUNDS.maxAmount}
             step="1"
             placeholder="5,000"
             value={amount}
@@ -636,7 +637,7 @@ export function DashboardDialog({
             required
             type="number"
             min="0.01"
-            max="10000000"
+            max={DEMO_BOUNDS.maxAmount}
             step="0.01"
             placeholder="0.00"
             value={amount}
