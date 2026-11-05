@@ -1,12 +1,24 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "folio",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "description": "A responsive personal finance workspace built with React, TypeScript, Vite, Tailwind CSS, Recharts, and Motion.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Arena-ai/personal-finance-analytics-dashboard.git"
+  },
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "npx playwright test",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
