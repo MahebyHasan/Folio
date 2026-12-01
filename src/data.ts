@@ -468,3 +468,122 @@ export function exportCSV(transactions: Transaction[], filename: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+function parseCSVRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+  let index = 0;
+  const endField = () => {
+    row.push(field);
+    field = '';
+  };
+  const endRow = () => {
+    endField();
+    rows.push(row);
+    row = [];
+  };
+  while (index < text.length) {
+    const char = text[index];
+    if (inQuotes) {
+      if (char === '"') {
+        if (text[index + 1] === '"') {
+          field += '"';
+          index += 2;
+        } else {
+          inQuotes = false;
+          index += 1;
+        }
+      } else {
+        field += char;
+        index += 1;
+      }
+      continue;
+    }
+    if (char === '"') {
+      inQuotes = true;
+      index += 1;
+      continue;
+    }
+    if (char === ',') {
+      endField();
+      index += 1;
+      continue;
+    }
+    if (char === '\r' || char === '\n') {
+      if (char === '\r' && text[index + 1] === '\n') index += 1;
+      endRow();
+      index += 1;
+      continue;
+    }
+    field += char;
+    index += 1;
+  }
+  if (field !== '' || row.length > 0) endRow();
+  return rows.filter(r => r.length > 1 || (r.length === 1 && r[0].trim() !== ''));
+}
+
+let importSequence = 0;
+
+export function parseTransactionsCSV(text: string): {
+  transactions: Transaction[];
+  errors: string[];
+} {
+  const errors: string[] = [];
+  const transactions: Transaction[] = [];
+  const rows = parseCSVRows(text);
+  for (let i = 1; i < rows.length; i += 1) {
+    const row = rows[i];
+    const date = row[0] ?? '';
+    const name = (row[1] ?? '').trim();
+    const category = (row[2] ?? '').trim();
+    const accountRaw = (row[3] ?? '').trim().toLowerCase();
+    const typeRaw = (row[4] ?? '').trim().toLowerCase();
+    const amount = Number((row[5] ?? '').trim());
+    const status = (row[6] ?? '').trim() || 'Completed';
+    const note = (row[7] ?? '').trim();
+
+    let kind: TransactionKind | null = null;
+    if (typeRaw === 'income' || typeRaw === 'in') kind = 'income';
+    else if (typeRaw === 'expense' || typeRaw === 'out') kind = 'expense';
+    else if (typeRaw === 'transfer') kind = 'transfer';
+    const account: AccountId = accountRaw.includes('checking')
+      ? 'checking'
+      : accountRaw.includes('saving')
+        ? 'savings'
+        : 'credit';
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < DEMO_BOUNDS.open || date > TODAY) {
+      errors.push(`Row ${i + 1}: skipped — "${date}" is outside the supported date range.`);
+      continue;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      errors.push(`Row ${i + 1}: skipped — invalid amount "${row[5] ?? ''}".`);
+      continue;
+    }
+    if (!kind) {
+      errors.push(`Row ${i + 1}: skipped — unknown transaction type "${row[4] ?? ''}".`);
+      continue;
+    }
+    if (!name) {
+      errors.push(`Row ${i + 1}: skipped — missing transaction name.`);
+      continue;
+    }
+    transactions.push({
+      id: `custom-${++importSequence}`,
+      date,
+      name,
+      description: category || name,
+      amount:
+        kind === 'income' ? Math.round(amount * 100) / 100 : -(Math.round(amount * 100) / 100),
+      category: category || 'Other',
+      account,
+      kind,
+      logo: 'custom',
+      status: status === 'Pending' ? 'Pending' : 'Completed',
+      note: note || undefined,
+    });
+  }
+  return { transactions, errors };
+}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   ArrowDown,
@@ -35,6 +35,7 @@ import {
   Sparkles,
   Sun,
   Target,
+  Upload,
   Wallet,
   X,
 } from 'lucide-react';
@@ -54,6 +55,7 @@ import {
   getSummary,
   money,
   parseDate,
+  parseTransactionsCSV,
   previousRange,
   rangeLabel,
   type DateRange,
@@ -163,6 +165,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [notificationsRead, setNotificationsRead] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(
     () => filterTransactions(transactions, range, account),
@@ -313,6 +316,22 @@ export default function App() {
     setModal(null);
     setToast('A fresh start. Your demo workspace has been reset.');
   }
+  function handleImportClick() {
+    fileInputRef.current?.click();
+  }
+  async function handleImportChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const { transactions: parsed, errors } = parseTransactionsCSV(text);
+    if (parsed.length > 0) {
+      setTransactions(current => [...current, ...parsed]);
+      setToast(`Imported ${parsed.length} transactions. Your numbers, your data.`);
+    } else {
+      setToast(errors[0] ?? 'Nothing could be read from that file.');
+    }
+    event.target.value = '';
+  }
 
   const sharedChartProps = { transactions, range, account };
   const showFilters = page !== 'Savings goals';
@@ -320,6 +339,14 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="app-shell">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv,text/csv"
+          hidden
+          aria-label="Import transactions from CSV"
+          onChange={handleImportChange}
+        />
         {mobileNav && (
           <button
             className="sidebar-backdrop"
@@ -768,6 +795,15 @@ export default function App() {
                     >
                       <Download size={15} />
                       <span>Export</span>
+                    </button>
+                    <button
+                      className="button"
+                      onClick={handleImportClick}
+                      aria-label="Import transactions from CSV"
+                      title="Import transactions from CSV"
+                    >
+                      <Upload size={15} />
+                      <span>Import</span>
                     </button>
                   </>
                 ) : (

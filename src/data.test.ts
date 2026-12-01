@@ -7,6 +7,7 @@ import {
   getSummary,
   getCashFlow,
   exportCSV,
+  parseTransactionsCSV,
   SAMPLE_TRANSACTIONS,
   TODAY,
   DEFAULT_RANGE,
@@ -126,5 +127,34 @@ describe('OPENING_BALANCES', () => {
     expect(OPENING_BALANCES.checking).toBeDefined();
     expect(OPENING_BALANCES.savings).toBeDefined();
     expect(OPENING_BALANCES.credit).toBeDefined();
+  });
+});
+
+describe('parseTransactionsCSV', () => {
+  it('parses a valid exported-style row', () => {
+    const csv = [
+      'Date,Transaction,Category,Account,Type,Amount (USD),Status,Note',
+      '2026-05-02,Whole Foods Market,Groceries,credit,expense,125.50,Completed,',
+    ].join('\r\n');
+    const { transactions, errors } = parseTransactionsCSV(csv);
+    expect(errors).toEqual([]);
+    expect(transactions).toHaveLength(1);
+    expect(transactions[0]).toMatchObject({
+      date: '2026-05-02',
+      name: 'Whole Foods Market',
+      kind: 'expense',
+      amount: -125.5,
+    });
+  });
+  it('skips rows with invalid dates or amounts', () => {
+    const csv = [
+      'Date,Transaction,Category,Account,Type,Amount (USD),Status,Note',
+      '2026-13-45,Bad Merchant,Groceries,credit,expense,10,Completed,',
+      '2026-05-02,Good Merchant,Food & dining,credit,expense,5,Completed,',
+    ].join('\r\n');
+    const { transactions, errors } = parseTransactionsCSV(csv);
+    expect(transactions).toHaveLength(1);
+    expect(transactions[0]?.name).toBe('Good Merchant');
+    expect(errors).toHaveLength(1);
   });
 });
