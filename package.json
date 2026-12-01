@@ -3,11 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "A responsive personal finance workspace built with React, TypeScript, Vite, Tailwind CSS, Recharts, and Motion.",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Arena-ai/personal-finance-analytics-dashboard.git"
-  },
+  "description": "A personal finance workspace built with React, TypeScript, Vite, Recharts, Motion, and Tauri.",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
@@ -17,14 +13,14 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "typecheck": "tsc --noEmit",
-    "test": "npx playwright test",
+    "test": "playwright test",
     "test:unit": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . --ext .ts,.tsx",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "lint": "eslint .",
+    "verify": "npm run typecheck && npm run lint && npm run test:unit && npm run test && npm run build"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

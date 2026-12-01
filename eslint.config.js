@@ -6,7 +6,18 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import prettier from "eslint-plugin-prettier";
 
 export default tseslint.config(
-  { ignores: ["dist/", "node_modules/", "*.config.*", "*.md"] },
+  {
+    ignores: [
+      "dist/",
+      "node_modules/",
+      "src-tauri/target/",
+      "src-tauri/gen/",
+      "test-results/",
+      "playwright-report/",
+      "*.config.*",
+      "*.md",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
