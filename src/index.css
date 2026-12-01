@@ -2625,6 +2625,30 @@ textarea {
   margin-top: 5px;
   font-weight: 400;
 }
+.settings-data {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+}
+.settings-data > span {
+  color: var(--text-secondary);
+}
+.settings-data small {
+  display: block;
+  color: var(--text-faint);
+  font-size: 11px;
+  margin-top: 6px;
+}
+.settings-data-actions {
+  display: flex;
+  gap: 8px;
+}
 .settings-reset {
   display: flex;
   justify-content: space-between;

@@ -42,26 +42,41 @@ import {
 import {
   ACCOUNTS,
   CATEGORIES,
+  DEFAULT_BUDGETS,
   DEFAULT_GOALS,
   DEFAULT_RANGE,
   DEMO_BOUNDS,
   SAMPLE_TRANSACTIONS,
   TODAY,
   accountBalance,
+  downloadFile,
   exportCSV,
   filterTransactions,
   getBalanceSeries,
   getCashFlow,
   getSummary,
+  isoDate,
   money,
   parseDate,
   parseTransactionsCSV,
   previousRange,
   rangeLabel,
   type DateRange,
-  type Goal,
-  type Transaction,
 } from './data';
+import {
+  MAX_BACKUP_BYTES,
+  STORAGE_KEYS,
+  parseBackup,
+  serializeBackup,
+  subscribeStorageIssues,
+  validateBudgets,
+  validateGoals,
+  validateName,
+  validateTheme,
+  validateTransactions,
+  type StorageIssue,
+} from './storage';
+import { useStoredState } from './hooks/useStoredState';
 import {
   BalanceChart,
   CashFlowChart,
@@ -75,27 +90,14 @@ import { DashboardDialog, METRIC_LABELS, type ModalState } from './components/Di
 
 type Page = 'Overview' | 'Transactions' | 'Accounts' | 'Budgets' | 'Savings goals' | 'Reports';
 
-function useStoredState<T>(key: string, initial: T, migrate?: (stored: unknown) => T) {
-  const [state, setState] = useState<T>(() => {
-    try {
-      const stored = localStorage.getItem(key);
-      if (!stored) return initial;
-      const parsed = JSON.parse(stored);
-      if (migrate) return migrate(parsed);
-      return parsed as T;
-    } catch {
-      return initial;
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(state));
-    } catch {
-      /* Also works when browser storage is unavailable. */
-    }
-  }, [key, state]);
-  return [state, setState] as const;
-}
+const STORAGE_ISSUE_MESSAGES: Record<StorageIssue['kind'], string> = {
+  recovered:
+    'Some saved entries could not be read and were skipped. A copy of the original was kept.',
+  reset:
+    'Saved data could not be read, so a fresh start was loaded. A copy of the original was kept.',
+  'write-failed':
+    'Your latest changes could not be saved. Download a backup from Settings to keep them safe.',
+};
 
 const NAV_ITEMS: { name: Page; icon: typeof LayoutDashboard }[] = [
   { name: 'Overview', icon: LayoutDashboard },
@@ -148,16 +150,18 @@ export default function App() {
   const [range, setRange] = useState<DateRange>(DEFAULT_RANGE);
   const [draftRange, setDraftRange] = useState<DateRange>(DEFAULT_RANGE);
   const [account, setAccount] = useState('all');
-  const [theme, setTheme] = useStoredState<'light' | 'dark'>('folio-theme', 'light');
-  const [name, setName] = useStoredState('folio-name', 'Alex Morgan');
-  const [transactions, setTransactions] = useStoredState<Transaction[]>(
-    'folio-transactions-v2',
-    SAMPLE_TRANSACTIONS
+  const [theme, setTheme] = useStoredState(STORAGE_KEYS.theme, 'light', validateTheme);
+  const [name, setName] = useStoredState(STORAGE_KEYS.name, 'Alex Morgan', validateName);
+  const [transactions, setTransactions] = useStoredState(
+    STORAGE_KEYS.transactions,
+    SAMPLE_TRANSACTIONS,
+    validateTransactions
   );
-  const [goals, setGoals] = useStoredState<Goal[]>('folio-goals', DEFAULT_GOALS);
+  const [goals, setGoals] = useStoredState(STORAGE_KEYS.goals, DEFAULT_GOALS, validateGoals);
   const [budgets, setBudgets] = useStoredState<Record<string, number>>(
-    'folio-budgets',
-    Object.fromEntries(CATEGORIES.map(c => [c.name, c.budget]))
+    STORAGE_KEYS.budgets,
+    { ...DEFAULT_BUDGETS },
+    validateBudgets
   );
   const [popover, setPopover] = useState<'date' | 'account' | 'notifications' | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
@@ -241,6 +245,10 @@ export default function App() {
     const timer = setTimeout(() => setToast(''), 4200);
     return () => clearTimeout(timer);
   }, [toast]);
+  useEffect(
+    () => subscribeStorageIssues(issue => setToast(STORAGE_ISSUE_MESSAGES[issue.kind])),
+    []
+  );
   useLayoutEffect(() => {
     if (!popover) return;
     const element = document.querySelector<HTMLElement>(
@@ -310,11 +318,62 @@ export default function App() {
       return;
     setTransactions(SAMPLE_TRANSACTIONS);
     setGoals(DEFAULT_GOALS);
-    setBudgets(Object.fromEntries(CATEGORIES.map(c => [c.name, c.budget])));
+    setBudgets({ ...DEFAULT_BUDGETS });
     setRange(DEFAULT_RANGE);
     setAccount('all');
     setModal(null);
     setToast('A fresh start. Your demo workspace has been reset.');
+  }
+  function downloadBackup() {
+    downloadFile(
+      serializeBackup({ name, theme, transactions, goals, budgets }),
+      `folio-backup-${isoDate(new Date())}.json`,
+      'application/json'
+    );
+    setToast('Backup saved. Keep it somewhere safe.');
+  }
+  async function restoreBackup(file: File) {
+    if (file.size > MAX_BACKUP_BYTES) {
+      setToast('That file is too large to be a Folio backup.');
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setToast('That file could not be read.');
+      return;
+    }
+    const result = parseBackup(text, { name, theme, transactions, goals, budgets });
+    if (!result.ok) {
+      setToast(result.error);
+      return;
+    }
+    const { data, exportedAt, issues } = result.backup;
+    const savedOn = exportedAt
+      ? ` saved on ${new Date(exportedAt).toLocaleString('en-US', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })}`
+      : '';
+    const skipped = issues ? `\n${issues} unreadable entries will be skipped.` : '';
+    if (
+      !window.confirm(
+        `Replace all current data with the backup${savedOn}?\n\n` +
+          `It contains ${data.transactions.length} transactions and ${data.goals.length} goals.` +
+          `${skipped}\n\nYour current data will be replaced. Download a backup first if you may need it.`
+      )
+    ) {
+      return;
+    }
+    setTransactions(data.transactions);
+    setGoals(data.goals);
+    setBudgets(data.budgets);
+    setName(data.name);
+    setTheme(data.theme);
+    setAccount('all');
+    setModal(null);
+    setToast(`Backup restored. ${data.transactions.length} transactions are back in place.`);
   }
   function handleImportClick() {
     fileInputRef.current?.click();
@@ -1259,6 +1318,8 @@ export default function App() {
               onModal={setModal}
               onExplore={() => navigate('Transactions')}
               onReset={resetDemo}
+              onDownloadBackup={downloadBackup}
+              onRestoreBackup={restoreBackup}
               notify={setToast}
               transactions={transactions}
               setTransactions={setTransactions}

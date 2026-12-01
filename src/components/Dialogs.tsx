@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction, type FormEvent } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction, type FormEvent } from 'react';
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -6,10 +6,12 @@ import {
   Check,
   ChevronRight,
   Command,
+  Download,
   Moon,
   Plus,
   Search,
   Sun,
+  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -50,6 +52,8 @@ type Props = {
   onModal: (modal: ModalState) => void;
   onExplore: () => void;
   onReset: () => void;
+  onDownloadBackup: () => void;
+  onRestoreBackup: (file: File) => void;
   notify: (message: string) => void;
   transactions: Transaction[];
   setTransactions: Dispatch<SetStateAction<Transaction[]>>;
@@ -70,6 +74,8 @@ export function DashboardDialog({
   onModal,
   onExplore,
   onReset,
+  onDownloadBackup,
+  onRestoreBackup,
   notify,
   transactions,
   setTransactions,
@@ -95,6 +101,7 @@ export function DashboardDialog({
   const [category, setCategory] = useState('Shopping');
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const restoreInputRef = useRef<HTMLInputElement>(null);
   const selected = filterTransactions(transactions, range, account);
   const summary = getSummary(transactions, range, account);
   const previous = getSummary(transactions, previousRange(range), account);
@@ -349,6 +356,39 @@ export function DashboardDialog({
             Save preferences
             <Check size={16} />
           </button>
+          <div className="settings-data">
+            <span>
+              Your data
+              <small>Save everything to a backup file, or restore one.</small>
+            </span>
+            <div className="settings-data-actions">
+              <button type="button" className="button" onClick={onDownloadBackup}>
+                <Download size={15} />
+                Back up
+              </button>
+              <button
+                type="button"
+                className="button"
+                onClick={() => restoreInputRef.current?.click()}
+              >
+                <Upload size={15} />
+                Restore
+              </button>
+              <input
+                ref={restoreInputRef}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                tabIndex={-1}
+                aria-label="Restore from backup file"
+                onChange={event => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) onRestoreBackup(file);
+                }}
+              />
+            </div>
+          </div>
           <div className="settings-reset">
             <span>
               Want a fresh start?

@@ -18,10 +18,9 @@ Sample data covers October 2025 through May 2026. All amounts are USD. Preferenc
 
 ## Verify
 
-With the development server running:
+- `npx playwright install chromium` (first-time browser setup)
+- `npm run verify` runs type checks, lint, unit tests, browser tests, and the production build.
 
-- `npx tsc --noEmit`
-- `npx playwright install --with-deps chromium` (first-time browser setup)
-- `npx playwright test tests/dashboard.spec.ts`
+The browser tests build the app and serve the production bundle themselves; no server needs to be running.
 
 The browser suite checks financial totals, linked filters, all chart tooltips, table interactions, persisted edits, exports, navigation, keyboard focus, dark mode, empty states, and responsive layouts from 320px to 1920px.

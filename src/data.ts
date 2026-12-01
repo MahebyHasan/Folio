@@ -63,6 +63,9 @@ export const CATEGORIES = [
   { name: 'Bills & utilities', color: '#b5a6ce', budget: 400 },
   { name: 'Subscriptions', color: '#ded5ea', budget: 180 },
 ];
+export const DEFAULT_BUDGETS: Readonly<Record<string, number>> = Object.fromEntries(
+  CATEGORIES.map(category => [category.name, category.budget])
+);
 export const DEFAULT_GOALS: Goal[] = [
   {
     id: 'emergency',
@@ -461,11 +464,16 @@ export function exportCSV(transactions: Transaction[], filename: string) {
         .join(',')
     )
     .join('\r\n');
-  const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+  downloadFile('\uFEFF' + csv, filename, 'text/csv;charset=utf-8;');
+}
+export function downloadFile(content: string, filename: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
+  document.body.appendChild(link);
   link.click();
+  link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -524,8 +532,6 @@ function parseCSVRows(text: string): string[][] {
   return rows.filter(r => r.length > 1 || (r.length === 1 && r[0].trim() !== ''));
 }
 
-let importSequence = 0;
-
 export function parseTransactionsCSV(text: string): {
   transactions: Transaction[];
   errors: string[];
@@ -571,7 +577,8 @@ export function parseTransactionsCSV(text: string): {
       continue;
     }
     transactions.push({
-      id: `custom-${++importSequence}`,
+      // Random IDs stay unique across reloads and repeated imports.
+      id: `custom-${crypto.randomUUID()}`,
       date,
       name,
       description: category || name,

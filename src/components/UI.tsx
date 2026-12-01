@@ -31,11 +31,12 @@ export function Dialog({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeRef.current();
       if (event.key !== 'Tab') return;
+      // Hidden elements (such as file inputs) cannot take focus, so they must not be trap ends.
       const focusables = [
         ...(ref.current?.querySelectorAll<HTMLElement>(
           'button:not(:disabled), input:not(:disabled), select, textarea, [tabindex="0"]'
         ) || []),
-      ];
+      ].filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0);
       const first = focusables[0],
         last = focusables[focusables.length - 1];
       if (event.shiftKey && document.activeElement === first) {

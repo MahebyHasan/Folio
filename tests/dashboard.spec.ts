@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 test.use({
-  baseURL: 'http://localhost:5173',
   viewport: { width: 1440, height: 1000 },
 });
 
@@ -307,6 +306,58 @@ test('empty transaction ranges remain useful and explain the empty state', async
   await expect(page.getByText('No transactions found')).toBeVisible();
   await expect(page.locator('.donut-center strong')).toHaveText('$0.00');
   await expect(page.locator('.cashflow-footer strong')).toHaveText('+$0.00');
+});
+
+test('damaged saved data is recovered instead of crashing the app', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('folio-goals', '{}');
+    localStorage.setItem('folio-budgets', JSON.stringify({ Housing: 'lots' }));
+    localStorage.setItem('folio-transactions-v2', '{broken');
+  });
+  await page.reload();
+  await expect(page.locator('.kpi-value').first()).toHaveText('$48,562.00');
+  await expect(page.locator('.toast')).toContainText('A copy of the original was kept');
+  expect(
+    await page.evaluate(() => localStorage.getItem('folio-recovery:folio-transactions-v2'))
+  ).toBe('{broken');
+  await navigate(page, 'Savings goals');
+  await expect(page.locator('.goal-item')).toHaveCount(3);
+  await navigate(page, 'Budgets');
+  await expect(page.locator('.budget-grid')).not.toContainText('NaN');
+});
+
+test('a backup file restores the workspace', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open profile settings' }).click();
+  await page.getByLabel('Your name').fill('Jamie Taylor');
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+
+  await page.getByRole('button', { name: 'Open profile settings' }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Back up' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^folio-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const backupPath = (await download.path())!;
+  const backup = JSON.parse(await readFile(backupPath, 'utf8'));
+  expect(backup).toMatchObject({ app: 'folio', schema: 1, data: { name: 'Jamie Taylor' } });
+  expect(backup.data.transactions).toHaveLength(384);
+
+  await page.getByLabel('Your name').fill('Someone Else');
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.locator('.page-heading')).toContainText('Welcome back, Someone.');
+
+  await page.getByRole('button', { name: 'Open profile settings' }).click();
+  await page.getByLabel('Restore from backup file').setInputFiles({
+    name: 'not-a-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('nope'),
+  });
+  await expect(page.locator('.toast')).toContainText('not a valid backup');
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByLabel('Restore from backup file').setInputFiles(backupPath);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.page-heading')).toContainText('Welcome back, Jamie.');
+  await expect(page.locator('.toast')).toContainText('Backup restored');
 });
 
 test('charts stay stable during theme changes and category hover', async ({ page }) => {
