@@ -1,7 +1,31 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { X } from 'lucide-react';
+import {
+  Banknote,
+  CreditCard,
+  Landmark,
+  PiggyBank,
+  Smartphone,
+  Wallet,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import type { AccountType } from '../data';
+
+const ACCOUNT_ICONS: Record<AccountType, LucideIcon> = {
+  bank: Landmark,
+  mobile: Smartphone,
+  cash: Banknote,
+  savings: PiggyBank,
+  card: CreditCard,
+  other: Wallet,
+};
+
+export function AccountIcon({ type, size = 17 }: { type: AccountType; size?: number }) {
+  const Icon = ACCOUNT_ICONS[type];
+  return <Icon size={size} strokeWidth={1.7} aria-hidden="true" />;
+}
 
 export function Dialog({
   title,
@@ -25,6 +49,8 @@ export function Dialog({
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const focusTimer = window.setTimeout(() => {
+      // Never pull focus away from a field the user is already typing in.
+      if (ref.current?.contains(document.activeElement)) return;
       const firstField = ref.current?.querySelector<HTMLElement>('input, textarea, select');
       (firstField || ref.current?.querySelector<HTMLElement>('button'))?.focus();
     }, 80);

@@ -4,10 +4,7 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // A few tests race against page/chart animations under parallel load (about 1 in 60 runs).
-  // One local retry keeps `npm run verify` dependable; Playwright still reports them as
-  // "flaky". Remove once the suite is rewritten without fixed waits and demo-data values.
-  retries: process.env.CI ? 2 : 1,
+  retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
   use: {

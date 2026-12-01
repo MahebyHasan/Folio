@@ -1,9 +1,9 @@
 [package]
 name = "app"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
+description = "Folio - a private personal finance tracker"
+authors = ["Maheby Hasan"]
+license = "MIT"
 repository = ""
 edition = "2024"
 rust-version = "1.90"

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowDownLeft,
@@ -6,97 +6,69 @@ import {
   ArrowRight,
   ArrowUpDown,
   ArrowUpRight,
-  Banknote,
-  BookOpen,
-  Building2,
   Check,
   ChevronLeft,
   ChevronRight,
-  Coffee,
-  CreditCard,
-  Fuel,
-  House,
-  Landmark,
-  Leaf,
-  Music2,
+  Pencil,
+  Plus,
   Search,
-  ShoppingBag,
   SlidersHorizontal,
-  Smartphone,
-  Utensils,
-  Wifi,
+  Trash2,
   X,
-  Zap,
 } from 'lucide-react';
-import { ACCOUNTS, CATEGORIES, formatDate, money, type Transaction } from '../data';
+import {
+  UNCATEGORIZED,
+  categoryLabel,
+  findCategory,
+  formatDate,
+  type Account,
+  type Category,
+  type Transaction,
+} from '../data';
+import { useMoney } from '../hooks/useMoney';
 
-export function MerchantIcon({
-  logo,
-  name,
+/** Coloured initial of the category (or a transfer arrow) in front of a transaction. */
+export function TransactionIcon({
+  transaction,
+  categories,
   small = false,
 }: {
-  logo: string;
-  name?: string;
+  transaction: Transaction;
+  categories: Category[];
   small?: boolean;
 }) {
-  const icons: Record<string, React.ReactNode> = {
-    home: <House />,
-    wholefoods: <Leaf />,
-    groceries: <ShoppingBag />,
-    coffee: <Coffee />,
-    food: <Utensils />,
-    amazon: <span className="amazon-letter">a</span>,
-    uniqlo: (
-      <span className="uniqlo-letter">
-        UNI
-        <br />
-        QLO
-      </span>
-    ),
-    apple: (
-      <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
-        <path d="M17.4 12.8c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-3-1.6-1.3-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.8-.7-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.7 1.1 8.9.8 1 1.6 2.1 2.8 2 .9 0 1.4-.6 2.8-.6s1.8.6 3 .6c1.1 0 1.8-1 2.5-2 .9-1.2 1.3-2.5 1.3-2.5-.1-.1-2.5-1-2.5-4zM15.3 6.7c.6-.8 1-1.8.9-2.9-.9 0-2.1.6-2.8 1.3-.6.7-1.2 1.8-1 2.8 1 .1 2.1-.5 2.9-1.2z" />
-      </svg>
-    ),
-    book: <BookOpen />,
-    uber: <span className="uber-letter">Uber</span>,
-    fuel: <Fuel />,
-    transit: <CreditCard />,
-    phone: <Smartphone />,
-    energy: <Zap />,
-    wifi: <Wifi />,
-    spotify: <Music2 />,
-    netflix: <b className="netflix-letter">N</b>,
-    figma: (
-      <span className="figma-mark">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-    ),
-    adobe: <b>A</b>,
-    linear: <span className="linear-mark" />,
-    paypal: <b className="paypal-letter">P</b>,
-    sale: <ShoppingBag />,
-    bank: <Landmark />,
-    transfer: <ArrowLeftRight />,
-    custom: <Banknote />,
-  };
+  const category = findCategory(categories, transaction.categoryId);
+  const color = transaction.kind === 'transfer' ? null : (category?.color ?? UNCATEGORIZED.color);
   return (
     <span
-      className={`merchant-icon merchant-${logo} ${small ? 'small' : ''}`}
+      className={`merchant-icon transaction-icon ${small ? 'small' : ''}`}
       aria-hidden="true"
-      title={name}
+      style={color ? { color, background: `${color}1f`, borderColor: `${color}40` } : undefined}
     >
-      {icons[logo] || <Building2 />}
+      {transaction.kind === 'transfer' ? (
+        <ArrowLeftRight />
+      ) : (
+        (category?.name ?? transaction.name).trim().charAt(0).toUpperCase()
+      )}
     </span>
   );
 }
 
+function SignedAmount({ transaction }: { transaction: Transaction }) {
+  const { format } = useMoney();
+  return (
+    <>
+      {transaction.amount > 0 ? '+' : '-'}
+      {format(Math.abs(transaction.amount))}
+    </>
+  );
+}
+
+type SortKey = 'date' | 'name' | 'category' | 'amount';
 type Props = {
   transactions: Transaction[];
+  accounts: Account[];
+  categories: Category[];
   onSelect: (transaction: Transaction) => void;
   onViewAll?: () => void;
   full?: boolean;
@@ -107,6 +79,8 @@ type Props = {
 
 export function TransactionsTable({
   transactions,
+  accounts,
+  categories,
   onSelect,
   onViewAll,
   full = false,
@@ -114,45 +88,61 @@ export function TransactionsTable({
   onClearCategory,
   onAdd,
 }: Props) {
+  const { format } = useMoney();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState(initialCategory);
   const [kind, setKind] = useState('all');
   const [showFilters, setShowFilters] = useState(full);
-  const [sortKey, setSortKey] = useState<'date' | 'name' | 'category' | 'amount'>('date');
+  const [sortKey, setSortKey] = useState<SortKey>('date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(0);
   const pageSize = full ? 10 : 5;
+  const accountName = (id: string) => accounts.find(a => a.id === id)?.name ?? 'Deleted account';
 
   useEffect(() => {
     setCategory(initialCategory);
     if (initialCategory !== 'all') setShowFilters(true);
   }, [initialCategory]);
+  // Only a different selection resets the page; editing a note keeps your place.
   useEffect(() => {
     setPage(0);
-  }, [query, category, kind, transactions, pageSize]);
-  const filtered = useMemo(
-    () =>
-      transactions
-        .filter(
-          t =>
-            (category === 'all' || t.category === category) &&
-            (kind === 'all' || t.kind === kind) &&
-            `${t.name} ${t.description} ${t.category} ${t.amount}`
-              .toLowerCase()
-              .includes(query.toLowerCase())
-        )
-        .sort((a, b) => {
-          const comparison =
-            sortKey === 'amount'
-              ? a.amount - b.amount
+  }, [query, category, kind, pageSize]);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const matchesCategory = (t: Transaction) => {
+      if (category === 'all') return true;
+      if (category === 'transfer') return t.kind === 'transfer';
+      if (category === UNCATEGORIZED.id) {
+        return t.kind !== 'transfer' && !findCategory(categories, t.categoryId);
+      }
+      return t.categoryId === category;
+    };
+    const text = (t: Transaction) =>
+      `${t.name} ${t.note ?? ''} ${categoryLabel(categories, t)} ${accountName(t.accountId)}`.toLowerCase();
+    return transactions
+      .filter(
+        t =>
+          matchesCategory(t) &&
+          (kind === 'all' || t.kind === kind) &&
+          (!needle || text(t).includes(needle))
+      )
+      .sort((a, b) => {
+        const comparison =
+          sortKey === 'amount'
+            ? a.amount - b.amount
+            : sortKey === 'category'
+              ? categoryLabel(categories, a).localeCompare(categoryLabel(categories, b))
               : String(a[sortKey]).localeCompare(String(b[sortKey]));
-          return comparison * (sortDirection === 'asc' ? 1 : -1);
-        }),
-    [transactions, category, kind, query, sortKey, sortDirection]
-  );
+        return comparison * (sortDirection === 'asc' ? 1 : -1);
+      });
+    // accountName only depends on accounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, accounts, categories, category, kind, query, sortKey, sortDirection]);
+
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
-  const sort = (key: typeof sortKey) => {
+  const sort = (key: SortKey) => {
     setSortKey(key);
     setSortDirection(sortKey === key && sortDirection === 'desc' ? 'asc' : 'desc');
   };
@@ -162,12 +152,13 @@ export function TransactionsTable({
     setKind('all');
     onClearCategory?.();
   };
-  const sortIcon = (key: typeof sortKey) =>
+  const sortIcon = (key: SortKey) =>
     sortKey === key ? (
       <ArrowDown size={11} className={sortDirection === 'asc' ? 'sort-up' : ''} />
     ) : (
       <ArrowUpDown size={10} />
     );
+  const filtering = query !== '' || category !== 'all' || kind !== 'all';
 
   return (
     <section
@@ -180,19 +171,21 @@ export function TransactionsTable({
             {full ? 'Your transactions' : 'Recent transactions'}
             <span className="count-label">{filtered.length}</span>
           </h2>
-          {full && <p>Every little detail, in one place.</p>}
+          {full && <p>Every income, expense and transfer in this period.</p>}
         </div>
         <div className="table-actions">
           <button
             className={`icon-button small-button ${showFilters ? 'active-filter' : ''}`}
             onClick={() => setShowFilters(!showFilters)}
             aria-label="Filter transactions"
+            aria-pressed={showFilters}
             title="Filter transactions"
           >
             <SlidersHorizontal size={15} />
           </button>
           {full && onAdd ? (
             <button className="button primary small-button" onClick={onAdd}>
+              <Plus size={14} />
               Add transaction
             </button>
           ) : (
@@ -225,16 +218,13 @@ export function TransactionsTable({
             onChange={e => setCategory(e.target.value)}
           >
             <option value="all">All categories</option>
-            {[
-              ...CATEGORIES.map(c => c.name),
-              'Salary',
-              'Freelance',
-              'Interest',
-              'Other income',
-              'Transfer',
-            ].map(c => (
-              <option key={c}>{c}</option>
+            {categories.map(c => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
             ))}
+            <option value={UNCATEGORIZED.id}>{UNCATEGORIZED.name}</option>
+            <option value="transfer">Transfers</option>
           </select>
           <select
             aria-label="Filter by transaction type"
@@ -246,8 +236,13 @@ export function TransactionsTable({
             <option value="expense">Expenses</option>
             <option value="transfer">Transfers</option>
           </select>
-          {(query || category !== 'all' || kind !== 'all') && (
-            <button className="reset-filters" onClick={reset} title="Reset table filters">
+          {filtering && (
+            <button
+              className="reset-filters"
+              onClick={reset}
+              title="Reset table filters"
+              aria-label="Reset table filters"
+            >
               <X size={14} />
             </button>
           )}
@@ -286,41 +281,36 @@ export function TransactionsTable({
                   onClick={() => onSelect(transaction)}
                   tabIndex={0}
                   onKeyDown={e => {
-                    if (e.key === 'Enter') onSelect(transaction);
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelect(transaction);
+                    }
                   }}
-                  aria-label={`View ${transaction.name}, ${money(transaction.amount)}`}
+                  aria-label={`View ${transaction.name}, ${transaction.amount > 0 ? '+' : '-'}${format(Math.abs(transaction.amount))}`}
                 >
                   <td>
                     <div className="merchant-cell">
-                      <MerchantIcon logo={transaction.logo} name={transaction.name} />
+                      <TransactionIcon transaction={transaction} categories={categories} />
                       <span>
                         <strong>{transaction.name}</strong>
-                        <small>
-                          {full
-                            ? ACCOUNTS.find(a => a.id === transaction.account)?.name
-                            : transaction.description}
-                        </small>
+                        <small>{accountName(transaction.accountId)}</small>
                       </span>
                     </div>
                   </td>
                   <td>
                     <span className={`category-tag category-${transaction.kind}`}>
                       <i />
-                      {transaction.category}
+                      {categoryLabel(categories, transaction)}
                     </span>
                   </td>
                   <td className="date-cell">
-                    {formatDate(transaction.date, {
-                      month: 'short',
-                      day: 'numeric',
-                    })}
+                    {formatDate(transaction.date, { month: 'short', day: 'numeric' })}
                     {full && <span className="date-year">, {transaction.date.slice(0, 4)}</span>}
                   </td>
                   <td
                     className={`amount-cell ${transaction.kind === 'income' ? 'income-amount' : ''}`}
                   >
-                    {transaction.amount > 0 ? '+' : '-'}
-                    {money(Math.abs(transaction.amount))}
+                    <SignedAmount transaction={transaction} />
                   </td>
                 </tr>
               ))}
@@ -330,12 +320,27 @@ export function TransactionsTable({
       {filtered.length === 0 && (
         <div className="table-empty">
           <Search size={25} />
-          <strong>No transactions found</strong>
-          <p>Try another search or adjust your filters.</p>
-          <button className="text-button" onClick={reset}>
-            Clear table filters
-            <ArrowRight size={14} />
-          </button>
+          {filtering ? (
+            <>
+              <strong>No transactions found</strong>
+              <p>Try another search or adjust your filters.</p>
+              <button className="text-button" onClick={reset}>
+                Clear table filters
+                <ArrowRight size={14} />
+              </button>
+            </>
+          ) : (
+            <>
+              <strong>No transactions in this period</strong>
+              <p>Add one, import a CSV file, or choose a different date range.</p>
+              {onAdd && (
+                <button className="text-button" onClick={onAdd}>
+                  Add a transaction
+                  <ArrowRight size={14} />
+                </button>
+              )}
+            </>
+          )}
         </div>
       )}
       <div className="table-footer">
@@ -372,65 +377,82 @@ export function TransactionsTable({
 
 export function TransactionDetail({
   transaction,
-  onSave,
+  counterpart,
+  accounts,
+  categories,
+  onSaveNote,
+  onEdit,
+  onDelete,
 }: {
   transaction: Transaction;
-  onSave: (note: string) => void;
+  /** The other leg, when this is a transfer between two accounts. */
+  counterpart: Transaction | null;
+  accounts: Account[];
+  categories: Category[];
+  onSaveNote: (note: string) => void;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
   const [note, setNote] = useState(transaction.note || '');
   const [saved, setSaved] = useState(false);
+  const accountName = (id: string) => accounts.find(a => a.id === id)?.name ?? 'Deleted account';
+  const from = transaction.amount < 0 ? transaction : counterpart;
+  const to = transaction.amount < 0 ? counterpart : transaction;
   return (
     <div className="transaction-detail">
       <div className="detail-merchant">
-        <MerchantIcon logo={transaction.logo} />
+        <TransactionIcon transaction={transaction} categories={categories} />
         <div>
           <h3>{transaction.name}</h3>
-          <p>{transaction.description}</p>
+          <p>{categoryLabel(categories, transaction)}</p>
         </div>
       </div>
       <div className={`detail-amount ${transaction.kind === 'income' ? 'text-green' : ''}`}>
-        {transaction.amount >= 0 ? '+' : '-'}
-        {money(Math.abs(transaction.amount))}
-        <span className="status-label">
-          <Check size={12} />
-          {transaction.status}
-        </span>
+        <SignedAmount transaction={transaction} />
       </div>
       <dl className="detail-list">
         <div>
           <dt>Date</dt>
           <dd>{formatDate(transaction.date)}</dd>
         </div>
+        {transaction.kind === 'transfer' ? (
+          <>
+            <div>
+              <dt>From</dt>
+              <dd>{from ? accountName(from.accountId) : 'Not recorded'}</dd>
+            </div>
+            <div>
+              <dt>To</dt>
+              <dd>{to ? accountName(to.accountId) : 'Not recorded'}</dd>
+            </div>
+          </>
+        ) : (
+          <div>
+            <dt>Account</dt>
+            <dd>{accountName(transaction.accountId)}</dd>
+          </div>
+        )}
         <div>
-          <dt>Account</dt>
-          <dd>{ACCOUNTS.find(a => a.id === transaction.account)?.name}</dd>
-        </div>
-        <div>
-          <dt>Category</dt>
-          <dd>{transaction.category}</dd>
-        </div>
-        <div>
-          <dt>Transaction type</dt>
+          <dt>Type</dt>
           <dd className="capitalize">
             {transaction.kind === 'income' ? (
               <ArrowDownLeft size={14} />
-            ) : (
+            ) : transaction.kind === 'expense' ? (
               <ArrowUpRight size={14} />
+            ) : (
+              <ArrowLeftRight size={14} />
             )}
             {transaction.kind}
           </dd>
         </div>
-        <div>
-          <dt>Reference</dt>
-          <dd className="reference">FL-{transaction.id.toUpperCase()}</dd>
-        </div>
       </dl>
       <label className="field-label" htmlFor="transaction-note">
-        A note for future you
+        Note
       </label>
       <textarea
         id="transaction-note"
         placeholder="What was this for?"
+        maxLength={500}
         value={note}
         onChange={e => {
           setNote(e.target.value);
@@ -441,7 +463,7 @@ export function TransactionDetail({
       <button
         className="button primary full-width"
         onClick={() => {
-          onSave(note);
+          onSaveNote(note);
           setSaved(true);
         }}
       >
@@ -454,6 +476,16 @@ export function TransactionDetail({
           'Save note'
         )}
       </button>
+      <div className="detail-actions">
+        <button className="button" onClick={onEdit}>
+          <Pencil size={14} />
+          Edit
+        </button>
+        <button className="button danger-button" onClick={onDelete}>
+          <Trash2 size={14} />
+          Delete
+        </button>
+      </div>
     </div>
   );
 }

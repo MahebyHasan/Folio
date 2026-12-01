@@ -1,20 +1,41 @@
 # Folio
 
-A responsive personal finance workspace built with React, TypeScript, Vite, Tailwind CSS, Recharts, and Motion.
+A private personal finance tracker for Windows (and the browser), built with React, TypeScript, Vite, Recharts, Motion, and Tauri.
+
+## What it does
+
+- **Accounts:** add as many as you need: bank accounts, mobile banking (bKash, Nagad), cash, savings, and credit cards, each with a starting balance.
+- **Transactions:** record income, expenses, and transfers between your own accounts. Edit or delete any entry and add notes.
+- **Overview and reports:** balance, income, spending, and savings rate for any date range or account, with charts and comparison to the previous period.
+- **Budgets:** monthly limits per category, scaled to the selected dates. Categories can be added, renamed, recoloured, or deleted.
+- **Savings goals:** track progress towards a target.
+- **Currency:** Bangladeshi Taka (৳, lakh grouping) or US Dollar, chosen in Settings. Changing it changes the display only; amounts are not converted.
+- **Files:** export transactions as CSV and import CSV files (re-importing the same file skips rows that are already recorded). Back up everything to a JSON file and restore it from Settings.
+
+Everything is stored on the device only (browser local storage, or the app's WebView data on Windows). Nothing is sent to a server. Back up regularly.
+
+Amounts are stored as whole paisa/cents, so totals never drift.
 
 ## Run
 
 - `npm install`
-- `npm run dev`
-- `npm run build` for a self-contained production build in `dist/`.
+- `npm run dev` starts the web version at http://localhost:5173.
+- `npm run build` creates a production build in `dist/`.
 
-## Explore
+## Windows app
 
-The entry point is `src/App.tsx`. Shared financial calculations and 384 realistic sample transactions are in `src/data.ts`.
+Requires Rust and the Tauri prerequisites.
 
-Date and account filters update all dashboard KPIs, charts, and transactions. Charts have hover details, grouping controls, and previous-period comparisons. The transaction explorer supports search, sorting, filtering, pagination, notes, manual entries, and CSV export. Budgets, savings goals, profile preferences, and dark mode are editable.
+- `npm run tauri:dev` runs the desktop app.
+- `npm run tauri:build` creates the installers in `src-tauri/target/release/bundle/` (`msi/` and `nsis/`).
 
-Sample data covers October 2025 through May 2026. All amounts are USD. Preferences and edits stay in browser local storage. This is a demo, with no live bank connections; recording a savings contribution does not move money.
+## Code layout
+
+- `src/data.ts`: data types, date helpers, calculations, and CSV import/export.
+- `src/money.ts`: amount parsing and currency formatting.
+- `src/storage.ts`: validated local storage, backups, and removal of the old demo data.
+- `src/hooks/useWorkspace.ts`: all saved data and the operations that change it.
+- `src/pages/`: one component per page. `src/components/`: charts, tables, dialogs, and forms.
 
 ## Verify
 
@@ -22,5 +43,3 @@ Sample data covers October 2025 through May 2026. All amounts are USD. Preferenc
 - `npm run verify` runs type checks, lint, unit tests, browser tests, and the production build.
 
 The browser tests build the app and serve the production bundle themselves; no server needs to be running.
-
-The browser suite checks financial totals, linked filters, all chart tooltips, table interactions, persisted edits, exports, navigation, keyboard focus, dark mode, empty states, and responsive layouts from 320px to 1920px.

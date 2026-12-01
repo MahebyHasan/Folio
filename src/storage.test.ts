@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_BUDGETS, type Transaction } from './data';
+import type { Transaction } from './data';
 import {
+  DEFAULT_SETTINGS,
   RECOVERY_PREFIX,
   STORAGE_KEYS,
   clearAppStorage,
-  isValidDate,
+  freshCategories,
   parseBackup,
   readStored,
+  removeLegacyDemoData,
   serializeBackup,
   serializeRawStorage,
   subscribeStorageIssues,
-  validateBudgets,
+  validateAccounts,
+  validateCategories,
   validateGoals,
+  validateSettings,
   validateTransactions,
   type AppData,
   type StorageIssue,
@@ -20,84 +24,75 @@ import {
 const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   id: 'txn-1',
   date: '2026-05-02',
-  name: 'Coffee',
-  description: 'Morning',
-  amount: -4.5,
-  category: 'Food & dining',
-  account: 'checking',
+  name: 'Groceries',
+  amount: -45_000,
   kind: 'expense',
-  logo: 'coffee',
-  status: 'Completed',
+  accountId: 'account-1',
+  categoryId: 'cat-groceries',
   ...overrides,
 });
 
 const appData = (overrides: Partial<AppData> = {}): AppData => ({
-  name: 'Jamie Taylor',
-  theme: 'dark',
+  settings: { name: 'Rahim', theme: 'dark', currency: 'BDT' },
+  accounts: [
+    { id: 'account-1', name: 'bKash', type: 'mobile', openingBalance: 500_000, color: '#376fa1' },
+  ],
+  categories: freshCategories(),
   transactions: [transaction()],
-  goals: [{ id: 'goal-1', name: 'Trip', target: 1000, saved: 250, icon: 'plane' }],
-  budgets: { ...DEFAULT_BUDGETS, Housing: 1750 },
+  goals: [{ id: 'goal-1', name: 'Laptop', target: 8_000_000, saved: 1_000_000 }],
   ...overrides,
 });
 
-describe('isValidDate', () => {
-  it('accepts real calendar dates', () => {
-    expect(isValidDate('2026-02-28')).toBe(true);
-    expect(isValidDate('2028-02-29')).toBe(true);
-  });
-  it('rejects impossible or malformed dates', () => {
-    expect(isValidDate('2026-02-30')).toBe(false);
-    expect(isValidDate('2026-13-01')).toBe(false);
-    expect(isValidDate('2026-5-1')).toBe(false);
-    expect(isValidDate(20260501)).toBe(false);
-  });
-});
-
-describe('validateTransactions', () => {
-  it('rejects values that are not a list', () => {
+describe('validators', () => {
+  it('rejects values that are not lists', () => {
     expect(validateTransactions({})).toBeNull();
-    expect(validateTransactions(null)).toBeNull();
+    expect(validateAccounts('x')).toBeNull();
   });
-  it('keeps valid entries and counts the skipped ones', () => {
+  it('keeps valid transactions and counts the skipped ones', () => {
     const result = validateTransactions([
       transaction(),
-      transaction({ id: 'txn-2', amount: Number.NaN }),
-      transaction({ id: 'txn-3', account: 'unknown' as Transaction['account'] }),
+      transaction({ id: 'txn-2', amount: 10.5 }),
+      transaction({ id: 'txn-3', kind: 'income', amount: -100 }),
+      transaction({ id: 'txn-4', date: '2026-02-30' }),
       'not a transaction',
     ]);
     expect(result?.value.map(t => t.id)).toEqual(['txn-1']);
-    expect(result?.issues).toBe(3);
+    expect(result?.issues).toBe(4);
   });
-  it('gives duplicate ids a new unique id instead of dropping the entry', () => {
+  it('gives duplicate ids a new id instead of dropping the entry', () => {
     const result = validateTransactions([transaction(), transaction({ name: 'Tea' })]);
     expect(result?.value).toHaveLength(2);
     expect(new Set(result?.value.map(t => t.id)).size).toBe(2);
     expect(result?.issues).toBe(1);
   });
-});
-
-describe('validateGoals', () => {
-  it('drops goals with impossible targets', () => {
-    const result = validateGoals([
-      { id: 'a', name: 'Ok', target: 100, saved: 0, icon: 'home' },
-      { id: 'b', name: 'Zero target', target: 0, saved: 0, icon: 'home' },
-    ]);
-    expect(result?.value.map(g => g.id)).toEqual(['a']);
-    expect(result?.issues).toBe(1);
+  it('clears categories on transfers and drops unknown fields', () => {
+    const [transfer] =
+      validateTransactions([
+        { ...transaction({ kind: 'transfer', transferId: 'tr-1' }), extra: true },
+      ])?.value ?? [];
+    expect(transfer).toEqual({
+      ...transaction({ kind: 'transfer', transferId: 'tr-1' }),
+      categoryId: null,
+    });
   });
-});
-
-describe('validateBudgets', () => {
-  it('fills missing categories from defaults so limits are never NaN', () => {
-    const result = validateBudgets({ Housing: 2000 });
-    expect(result?.value.Housing).toBe(2000);
-    expect(result?.value.Shopping).toBe(DEFAULT_BUDGETS.Shopping);
-    expect(result?.issues).toBe(0);
+  it('validates accounts, categories and goals', () => {
+    expect(
+      validateAccounts([{ id: 'a', name: 'Cash', type: 'cash', openingBalance: 0 }])?.value[0]
+    ).toMatchObject({ id: 'a', color: expect.stringMatching(/^#/) });
+    expect(
+      validateAccounts([{ id: 'a', name: 'Cash', type: 'wallet', openingBalance: 0 }])?.issues
+    ).toBe(1);
+    expect(
+      validateCategories([{ id: 'c', name: 'Salary', kind: 'income', budget: 500 }])?.value[0]
+        .budget
+    ).toBe(0);
+    expect(validateGoals([{ id: 'g', name: 'Trip', target: 0, saved: 0 }])?.issues).toBe(1);
   });
-  it('ignores negative or non-numeric limits', () => {
-    const result = validateBudgets({ Housing: -5, Shopping: 'lots' });
-    expect(result?.value.Housing).toBe(DEFAULT_BUDGETS.Housing);
-    expect(result?.issues).toBe(2);
+  it('repairs settings field by field', () => {
+    expect(validateSettings({ name: 'Rahim', theme: 'blue', currency: 'EUR' })).toEqual({
+      value: { name: 'Rahim', theme: 'light', currency: 'BDT' },
+      issues: 2,
+    });
   });
 });
 
@@ -123,11 +118,6 @@ describe('readStored', () => {
     );
     expect(issues).toEqual([{ kind: 'reset', key: STORAGE_KEYS.transactions }]);
   });
-  it('falls back when the stored shape is wrong (the old crash case)', () => {
-    localStorage.setItem(STORAGE_KEYS.goals, '{}');
-    expect(readStored(STORAGE_KEYS.goals, [], validateGoals)).toEqual([]);
-    expect(issues[0]?.kind).toBe('reset');
-  });
   it('salvages valid entries and reports the repair', () => {
     localStorage.setItem(
       STORAGE_KEYS.transactions,
@@ -138,52 +128,85 @@ describe('readStored', () => {
   });
 });
 
+describe('removeLegacyDemoData', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('removes the old sample data but keeps the theme and a real name', () => {
+    localStorage.setItem('folio-theme', '"dark"');
+    localStorage.setItem('folio-name', '"Karim Uddin"');
+    localStorage.setItem('folio-transactions-v2', '[{"id":"txn-1"}]');
+    localStorage.setItem('folio-budgets', '{}');
+    localStorage.setItem('folio-recovery:folio-goals', '{}');
+    localStorage.setItem('other-app', 'keep');
+    expect(removeLegacyDemoData()).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.settings)!)).toEqual({
+      ...DEFAULT_SETTINGS,
+      theme: 'dark',
+      name: 'Karim Uddin',
+    });
+    expect(Object.keys(localStorage).sort()).toEqual([STORAGE_KEYS.settings, 'other-app']);
+  });
+  it('drops the demo name', () => {
+    localStorage.setItem('folio-name', '"Alex Morgan"');
+    removeLegacyDemoData();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.settings)!).name).toBe('');
+  });
+  it('does nothing when there is no old data', () => {
+    localStorage.setItem(STORAGE_KEYS.accounts, '[]');
+    expect(removeLegacyDemoData()).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEYS.accounts)).toBe('[]');
+  });
+});
+
 describe('backups', () => {
   beforeEach(() => localStorage.clear());
 
   it('round-trips all data through a backup file', () => {
     const data = appData();
     const result = parseBackup(serializeBackup(data, new Date('2026-12-01T10:00:00Z')), appData());
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.backup.data).toEqual(data);
-    expect(result.backup.exportedAt).toBe('2026-12-01T10:00:00.000Z');
-    expect(result.backup.issues).toBe(0);
-  });
-  it('rejects files that are not Folio backups', () => {
-    expect(parseBackup('not json', appData()).ok).toBe(false);
-    expect(parseBackup(JSON.stringify({ app: 'other', schema: 1 }), appData()).ok).toBe(false);
-    expect(parseBackup(JSON.stringify({ app: 'folio', schema: 99, data: {} }), appData())).toEqual({
-      ok: false,
-      error: 'This backup was made by a newer version of Folio.',
+    expect(result).toEqual({
+      ok: true,
+      backup: { data, exportedAt: '2026-12-01T10:00:00.000Z', issues: 0 },
     });
   });
-  it('keeps current values for sections missing from the backup', () => {
-    const current = appData({ name: 'Current Name' });
-    const text = JSON.stringify({ app: 'folio', schema: 1, data: { transactions: [] } });
+  it('rejects files that are not current Folio backups', () => {
+    expect(parseBackup('not json', appData()).ok).toBe(false);
+    expect(parseBackup(JSON.stringify({ app: 'other', schema: 2 }), appData()).ok).toBe(false);
+    expect(parseBackup(JSON.stringify({ app: 'folio', schema: 1, data: {} }), appData())).toEqual({
+      ok: false,
+      error: 'This backup comes from the old demo version and cannot be restored.',
+    });
+    expect(parseBackup(JSON.stringify({ app: 'folio', schema: 9, data: {} }), appData()).ok).toBe(
+      false
+    );
+  });
+  it('keeps current values for optional sections missing from the backup', () => {
+    const current = appData();
+    const text = JSON.stringify({
+      app: 'folio',
+      schema: 2,
+      data: { accounts: [], transactions: [] },
+    });
     const result = parseBackup(text, current);
-    expect(result.ok && result.backup.data.name).toBe('Current Name');
+    expect(result.ok && result.backup.data.settings).toEqual(current.settings);
     expect(result.ok && result.backup.data.goals).toEqual(current.goals);
   });
   it('restores an emergency raw backup, using the recovery copy when needed', () => {
+    const data = appData();
+    localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(data.accounts));
     localStorage.setItem(STORAGE_KEYS.transactions, '{broken');
     localStorage.setItem(
       `${RECOVERY_PREFIX}${STORAGE_KEYS.transactions}`,
-      JSON.stringify([transaction()])
+      JSON.stringify(data.transactions)
     );
-    localStorage.setItem(STORAGE_KEYS.name, JSON.stringify('Raw Name'));
-    const result = parseBackup(serializeRawStorage(), appData());
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.backup.data.transactions).toHaveLength(1);
-    expect(result.backup.data.name).toBe('Raw Name');
+    const result = parseBackup(serializeRawStorage(), appData({ transactions: [] }));
+    expect(result.ok && result.backup.data.transactions).toEqual(data.transactions);
   });
   it('clearAppStorage removes only Folio entries', () => {
-    localStorage.setItem(STORAGE_KEYS.name, '"x"');
-    localStorage.setItem(`${RECOVERY_PREFIX}${STORAGE_KEYS.name}`, 'x');
+    localStorage.setItem(STORAGE_KEYS.settings, '{}');
+    localStorage.setItem(`${RECOVERY_PREFIX}${STORAGE_KEYS.settings}`, 'x');
     localStorage.setItem('other-app', 'keep');
     clearAppStorage();
-    expect(localStorage.length).toBe(1);
-    expect(localStorage.getItem('other-app')).toBe('keep');
+    expect(Object.keys(localStorage)).toEqual(['other-app']);
   });
 });

@@ -1,379 +1,549 @@
 import { test, expect, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
-test.use({
-  viewport: { width: 1440, height: 1000 },
+/*
+ * Every test runs on a fixed "today" (2026-05-20) so date ranges are predictable.
+ * Tests that need data start from the small workspace below; the expected numbers
+ * are worked out by hand in the comments.
+ */
+const TODAY = new Date('2026-05-20T10:00:00');
+
+const ACCOUNTS = [
+  { id: 'bank', name: 'City Bank', type: 'bank', openingBalance: 5_000_000, color: '#376fa1' },
+  { id: 'bkash', name: 'bKash', type: 'mobile', openingBalance: 200_000, color: '#8370a0' },
+  { id: 'card', name: 'Visa Card', type: 'card', openingBalance: -1_000_000, color: '#527f69' },
+];
+const leg = (
+  id: string,
+  date: string,
+  name: string,
+  amount: number,
+  accountId: string,
+  transferId: string
+) => ({
+  id,
+  date,
+  name,
+  amount,
+  kind: 'transfer',
+  accountId,
+  categoryId: null,
+  transferId,
 });
+const TRANSACTIONS = [
+  {
+    id: 't01',
+    date: '2026-04-01',
+    name: 'April salary',
+    amount: 6_000_000,
+    kind: 'income',
+    accountId: 'bank',
+    categoryId: 'cat-salary',
+  },
+  {
+    id: 't02',
+    date: '2026-04-05',
+    name: 'April rent',
+    amount: -2_000_000,
+    kind: 'expense',
+    accountId: 'bank',
+    categoryId: 'cat-housing',
+  },
+  {
+    id: 't03',
+    date: '2026-05-01',
+    name: 'May salary',
+    amount: 6_000_000,
+    kind: 'income',
+    accountId: 'bank',
+    categoryId: 'cat-salary',
+  },
+  {
+    id: 't04',
+    date: '2026-05-03',
+    name: 'May rent',
+    amount: -2_000_000,
+    kind: 'expense',
+    accountId: 'bank',
+    categoryId: 'cat-housing',
+  },
+  {
+    id: 't05',
+    date: '2026-05-06',
+    name: 'Shwapno groceries',
+    amount: -350_050,
+    kind: 'expense',
+    accountId: 'bkash',
+    categoryId: 'cat-groceries',
+  },
+  {
+    id: 't06',
+    date: '2026-05-10',
+    name: 'Restaurant',
+    amount: -240_000,
+    kind: 'expense',
+    accountId: 'card',
+    categoryId: 'cat-dining',
+  },
+  leg('t07', '2026-05-12', 'bKash cash-in', -500_000, 'bank', 'tr-1'),
+  leg('t08', '2026-05-12', 'bKash cash-in', 500_000, 'bkash', 'tr-1'),
+  leg('t09', '2026-05-15', 'Card payment', -800_000, 'bank', 'tr-2'),
+  leg('t10', '2026-05-15', 'Card payment', 800_000, 'card', 'tr-2'),
+  {
+    id: 't11',
+    date: '2026-05-18',
+    name: 'Pharmacy',
+    amount: -65_000,
+    kind: 'expense',
+    accountId: 'bkash',
+    categoryId: null,
+  },
+];
+// This month (May 1-20): income 60,000; expenses 20,000 + 3,500.50 + 2,400 + 650 = 26,550.50.
+// Balances: bank 1,17,000; bKash 2,849.50; card -4,400; total 1,15,449.50.
 
 let runtimeErrors: string[] = [];
 test.beforeEach(async ({ page }) => {
   runtimeErrors = [];
   page.on('pageerror', error => runtimeErrors.push(error.message));
-  await page.goto('/');
-  await expect(page.locator('.kpi-value').first()).toHaveText('$48,562.00');
+  page.on('dialog', dialog => dialog.accept());
+  await page.clock.setFixedTime(TODAY);
 });
 test.afterEach(() => {
   expect(runtimeErrors).toEqual([]);
 });
 
+/** Loads the sample workspace once per test; later reloads keep the user's changes. */
+async function seed(page: Page, extra: Record<string, string> = {}) {
+  await page.addInitScript(
+    ({ accounts, transactions, extra }) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('folio-accounts', JSON.stringify(accounts));
+      localStorage.setItem('folio-transactions-v3', JSON.stringify(transactions));
+      for (const [key, value] of Object.entries(extra)) localStorage.setItem(key, value);
+    },
+    { accounts: ACCOUNTS, transactions: TRANSACTIONS, extra }
+  );
+  await page.goto('/');
+  await expect(page.locator('.kpi-value').first()).toHaveText('৳1,15,449.50');
+}
+/** Opens a page from the sidebar; exactly one page must be on screen afterwards. */
 async function navigate(page: Page, name: string) {
   await page.locator('.sidebar .nav-item').filter({ hasText: name }).first().click();
+  await expect(page.locator('.breadcrumbs strong')).toHaveText(name);
+  await expect(page.locator('[data-page]')).toHaveCount(1);
+  await expect(page.locator('[data-page]')).toHaveAttribute('data-page', name);
 }
 async function preset(page: Page, name: string) {
   await page.locator('.date-filter').click();
   await page.locator('.date-presets').getByRole('button', { name, exact: true }).click();
 }
 async function selectAccount(page: Page, name: string) {
-  await page.locator('.header-actions .filter-button').nth(1).click();
+  await page.locator('.account-filter').click();
   await page
     .locator('.account-popover')
     .getByRole('button', { name: new RegExp(name) })
     .click();
 }
+const dialog = (page: Page) => page.getByRole('dialog');
+const kpis = (page: Page) => page.locator('.kpi-value');
+const accountBalance = (page: Page, name: string) =>
+  page.locator('.account-row').filter({ hasText: name }).locator('.account-row-balance strong');
 
-test('renders accurate KPIs and all three chart types with live tooltips', async ({ page }) => {
-  await expect(page.locator('.kpi-value')).toHaveText([
-    '$48,562.00',
-    '$8,450.00',
-    '$3,284.50',
-    '61.1%',
-  ]);
-  await expect(page.locator('.subtle-positive')).toContainText('+$5,166 this period');
-  await expect(page.locator('.donut-center strong')).toHaveText('$3,284.50');
-  await expect(page.locator('.cashflow-footer strong')).toHaveText('+$5,165.50');
-  await page.waitForTimeout(1100);
-  const line = await page.locator('.balance-chart').boundingBox();
-  await page.mouse.move(line!.x + line!.width * 0.6, line!.y + line!.height * 0.5);
-  await expect(page.locator('.balance-panel .chart-tooltip')).toBeVisible();
-  const donut = await page.locator('.donut-chart').boundingBox();
-  await page.mouse.move(donut!.x + donut!.width / 2 + 73, donut!.y + donut!.height / 2);
-  await expect(page.locator('.spending-panel .chart-tooltip')).toBeVisible();
-  await page.locator('.cashflow-chart .recharts-bar-rectangle path').first().hover();
-  await expect(page.locator('.cashflow-panel .chart-tooltip')).toBeVisible();
+test.describe('a brand-new workspace', () => {
+  test('starts empty with a welcome guide instead of sample data', async ({ page }) => {
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { name: "Let's set up your money picture." })
+    ).toBeVisible();
+    await expect(page.locator('.kpi-value')).toHaveCount(0);
+    await expect(page.locator('.sidebar-accounts .nav-group-label')).toContainText('0');
+    await expect(page.locator('.page-footer')).toContainText('Amounts in BDT');
+  });
+
+  test('removes data left by the old demo version but keeps the theme', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('folio-theme', '"dark"');
+      localStorage.setItem('folio-name', '"Alex Morgan"');
+      localStorage.setItem('folio-transactions-v2', '[{"id":"txn-1"}]');
+      localStorage.setItem('folio-goals', '[]');
+    });
+    await page.goto('/');
+    await expect(page.locator('.toast')).toContainText('sample data has been removed');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(
+      page.getByRole('heading', { name: "Let's set up your money picture." })
+    ).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('folio-transactions-v2'))).toBeNull();
+    await expect(page.locator('.page-heading')).not.toContainText('Alex');
+  });
+
+  test('a new user can add accounts and record income, spending and transfers', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add your first account' }).click();
+    await page.getByLabel('Account name').fill('Dutch-Bangla Bank');
+    await page.getByLabel('Starting balance (৳)').fill('10,000');
+    await dialog(page).getByRole('button', { name: 'Add account' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await page.locator('.sidebar').getByRole('button', { name: 'Add account' }).click();
+    await page.getByLabel('Account name').fill('Cash');
+    await dialog(page).getByLabel('Type', { exact: true }).selectOption('cash');
+    await dialog(page).getByRole('button', { name: 'Add account' }).click();
+    await expect(
+      page.locator('.sidebar-account').filter({ hasText: 'Cash' }).first()
+    ).toBeVisible();
+
+    await page.locator('.setup-banner').getByRole('button', { name: 'Add transaction' }).click();
+    await dialog(page).getByRole('button', { name: 'Income', exact: true }).click();
+    await page.getByLabel('Description').fill('Salary');
+    await page.getByLabel('Amount (৳)').fill('50000');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(kpis(page)).toHaveText(['৳60,000.00', '৳50,000.00', '৳0.00', '100.0%']);
+
+    await page.getByRole('button', { name: 'View all' }).click();
+    await expect(page.locator('[data-page]')).toHaveCount(1);
+    const addButton = page
+      .locator('.panel-heading')
+      .getByRole('button', { name: 'Add transaction' });
+    await addButton.click();
+    await page.getByLabel('Description').fill('Groceries');
+    await page.getByLabel('Amount (৳)').fill('1250.50');
+    await dialog(page).getByLabel('Category', { exact: true }).selectOption({ label: 'Groceries' });
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await addButton.click();
+    await dialog(page).getByRole('button', { name: 'Transfer', exact: true }).click();
+    await page.getByLabel('Description').fill('ATM withdrawal');
+    await page.getByLabel('Amount (৳)').fill('2000');
+    await page.getByLabel('To account').selectOption({ label: 'Cash' });
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(page.locator('.transaction-summary')).toContainText('Money out৳1,250.50');
+
+    await navigate(page, 'Accounts');
+    await expect(accountBalance(page, 'Dutch-Bangla Bank')).toHaveText('৳56,749.50');
+    await expect(accountBalance(page, 'Cash')).toHaveText('৳2,000.00');
+  });
+
+  test('typing mistakes are explained instead of saved', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add your first account' }).click();
+    await dialog(page).getByRole('button', { name: 'Add account' }).click();
+    await expect(dialog(page).getByRole('alert')).toContainText('name');
+    await page.getByLabel('Account name').fill('Bank');
+    await page.getByLabel('Starting balance (৳)').fill('12.345');
+    await dialog(page).getByRole('button', { name: 'Add account' }).click();
+    await expect(dialog(page).getByRole('alert')).toContainText('balance');
+    await page.getByLabel('Starting balance (৳)').fill('-500');
+    await dialog(page).getByRole('button', { name: 'Add account' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await page.locator('.setup-banner').getByRole('button', { name: 'Add transaction' }).click();
+    await page.getByLabel('Description').fill('Tea');
+    await page.getByLabel('Amount (৳)').fill('abc');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(dialog(page).getByRole('alert')).toContainText('amount');
+  });
 });
 
-test('date presets update KPIs, donut, cash flow, and table together', async ({ page }) => {
-  await preset(page, 'Last month');
-  await expect(page.locator('.kpi-value').nth(0)).toHaveText('$43,396.50');
-  await expect(page.locator('.kpi-value').nth(1)).toHaveText('$7,520.50');
-  const expenses = await page.locator('.kpi-value').nth(2).textContent();
-  await expect(page.locator('.donut-center strong')).toHaveText(expenses!);
-  await expect(page.locator('tbody .date-cell').first()).toContainText('Apr');
-  await expect(page.locator('.cashflow-chart')).toContainText('Apr');
-  await preset(page, 'Last 3 months');
-  await expect(page.locator('.count-label').first()).toHaveText('144');
-  await expect(page.getByRole('button', { name: 'Change cash flow grouping' })).toContainText(
-    'Monthly'
-  );
-  await preset(page, 'Year to date');
-  await expect(page.locator('.trend').first()).toHaveText('N/A');
-  await expect(page.locator('.count-label').first()).toHaveText('240');
-});
+test.describe('with recorded data', () => {
+  test.beforeEach(async ({ page }) => {
+    await seed(page);
+  });
 
-test('account segment filters every view and handles zero expenses', async ({ page }) => {
-  await selectAccount(page, 'High-yield savings');
-  await expect(page.locator('.kpi-value')).toHaveText(['$38,492.10', '$50.00', '$0.00', '100.0%']);
-  await expect(page.locator('.donut-center strong')).toHaveText('$0.00');
-  await expect(page.locator('tbody tr')).toHaveCount(2);
-  await expect(page.locator('.table-footer')).toContainText('1-2 of 2 transactions');
-  await expect(page.locator('.cashflow-footer strong')).toHaveText('+$50.00');
-  await selectAccount(page, 'Everyday credit');
-  await expect(page.locator('.kpi-value').first()).toHaveText('-$2,365.50');
-  await expect(page.locator('.kpi-value').nth(1)).toHaveText('$0.00');
-  await selectAccount(page, 'All accounts');
-  await expect(page.locator('.kpi-value').first()).toHaveText('$48,562.00');
-});
+  test('KPIs, charts and the table agree for this month', async ({ page }) => {
+    await expect(kpis(page)).toHaveText(['৳1,15,449.50', '৳60,000.00', '৳26,550.50', '55.7%']);
+    await expect(page.locator('.donut-center strong')).toHaveText('৳26,550.50');
+    await expect(page.locator('.category-legend')).toContainText('Uncategorized');
+    await expect(page.locator('.cashflow-footer strong')).toHaveText('+৳33,449.50');
+    await expect(page.locator('.date-filter')).toContainText('May 1 - 20, 2026');
+    await expect(page.locator('.count-label').first()).toHaveText('9');
+  });
 
-test('custom ranges validate dates and render a single-day view', async ({ page }) => {
-  await page.locator('.date-filter').click();
-  await page.getByLabel('From', { exact: true }).fill('2026-05-03');
-  await page.getByLabel('To', { exact: true }).fill('2026-05-02');
-  await expect(page.getByRole('button', { name: 'Apply date range' })).toBeDisabled();
-  await page.getByLabel('From', { exact: true }).fill('2026-05-02');
-  await page.getByRole('button', { name: 'Apply date range' }).click();
-  await expect(page.locator('.date-filter')).toContainText('May 2 - 2, 2026');
-  await expect(page.locator('tbody tr')).toHaveCount(2);
-  await expect(page.locator('.kpi-value').nth(1)).toHaveText('$0.00');
-  await expect(page.locator('.balance-chart .recharts-area-dot').last()).toBeVisible();
-});
-
-test('sorting, type filters, category filters, and search compose correctly', async ({ page }) => {
-  await navigate(page, 'Transactions');
-  await page.getByRole('columnheader', { name: 'Amount' }).getByRole('button').click();
-  await expect(page.locator('tbody tr').first().locator('.amount-cell')).toHaveText('+$3,400.00');
-  await page.getByRole('columnheader', { name: 'Amount' }).getByRole('button').click();
-  await expect(page.locator('tbody tr').first().locator('.amount-cell')).toHaveText('-$3,000.00');
-  await page.getByLabel('Filter by transaction type').selectOption('income');
-  await expect(page.locator('tbody tr')).toHaveCount(6);
-  await page.getByLabel('Filter by category').selectOption('Salary');
-  await expect(page.locator('tbody tr')).toHaveCount(2);
-  await page.getByLabel('Search transactions in table').fill('not a merchant');
-  await expect(page.getByText('No transactions found')).toBeVisible();
-  await page.getByRole('button', { name: 'Clear table filters' }).click();
-  await expect(page.locator('tbody tr')).toHaveCount(10);
-});
-
-test('clicking a spending category opens the matching transactions', async ({ page }) => {
-  await page.locator('.category-legend button').filter({ hasText: 'Housing' }).click();
-  await expect(page.locator('h1')).toHaveText('Every move, made clear.');
-  await expect(page.getByLabel('Filter by category')).toHaveValue('Housing');
-  await expect(page.locator('tbody tr')).toHaveCount(1);
-  await expect(page.locator('tbody')).toContainText('Rent payment');
-});
-
-test('pagination resets when the filtered dataset changes', async ({ page }) => {
-  await page.getByRole('button', { name: 'Next page' }).click();
-  await expect(page.locator('.table-footer')).toContainText('6-10 of 48 transactions');
-  await selectAccount(page, 'High-yield savings');
-  await expect(page.locator('.table-footer')).toContainText('1-2 of 2 transactions');
-  await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Previous page' })).toBeDisabled();
-});
-
-test('transaction notes persist after a reload', async ({ page }) => {
-  await page.locator('tbody tr').first().click();
-  await page
-    .getByLabel('A note for future you')
-    .fill('Monthly interest, added to my emergency fund.');
-  await page.getByRole('button', { name: 'Save note' }).click();
-  await expect(page.getByRole('button', { name: 'Note saved' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close dialog' }).click();
-  await page.reload();
-  await page.locator('tbody tr').first().click();
-  await expect(page.getByLabel('A note for future you')).toHaveValue(
-    'Monthly interest, added to my emergency fund.'
-  );
-});
-
-test('adding a transaction updates the complete financial picture', async ({ page }) => {
-  await navigate(page, 'Transactions');
-  await page.getByRole('button', { name: 'Add transaction' }).click();
-  await page.getByLabel('Transaction name', { exact: true }).fill('Saturday test coffee');
-  await page.getByLabel('Amount (USD)', { exact: true }).fill('12.50');
-  await page.getByLabel('Category', { exact: true }).selectOption('Food & dining');
-  await page.getByRole('dialog').getByRole('button', { name: 'Add transaction' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByLabel('Search transactions in table').fill('Saturday test coffee');
-  await expect(page.locator('tbody tr')).toHaveCount(1);
-  await navigate(page, 'Overview');
-  await expect(page.locator('.kpi-value').first()).toHaveText('$48,549.50');
-  await expect(page.locator('.kpi-value').nth(2)).toHaveText('$3,297.00');
-  await expect(page.locator('.donut-center strong')).toHaveText('$3,297.00');
-});
-
-test('budget limits can be edited without changing recorded spending', async ({ page }) => {
-  await navigate(page, 'Budgets');
-  await page.getByRole('button', { name: 'Edit Housing budget' }).click();
-  await page.getByLabel('Monthly budget (USD)').fill('1750');
-  await page.getByRole('button', { name: 'Save budget' }).click();
-  await expect(page.locator('.budget-item').first()).toContainText('of $1,750');
-  await expect(page.locator('.budget-item').first()).toContainText('$300 left to spend');
-  await navigate(page, 'Overview');
-  await expect(page.locator('.kpi-value').nth(2)).toHaveText('$3,284.50');
-});
-
-test('savings goals support creation and contributions', async ({ page }) => {
-  await navigate(page, 'Savings goals');
-  await page.getByRole('button', { name: 'New goal' }).click();
-  await page.getByLabel('Give your goal a name').fill('A weekend away');
-  await page.getByLabel('Target amount (USD)').fill('1000');
-  await page.getByRole('button', { name: 'Plant a little possibility' }).click();
-  const goal = page.locator('.goal-item').filter({ hasText: 'A weekend away' });
-  await goal.getByRole('button', { name: 'Add a contribution' }).click();
-  await page.getByLabel('Your contribution (USD)').fill('250');
-  await page.getByRole('button', { name: 'Add to your goal' }).click();
-  await expect(goal.locator('.goal-percent')).toHaveText('25% of the way there');
-  await expect(goal.locator('.goal-amount strong')).toHaveText('$250');
-});
-
-test('keyboard search finds a transaction and opens its details', async ({ page }) => {
-  await page.keyboard.press('Control+k');
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByLabel('Search all transactions').fill('Spotify');
-  await expect(page.locator('.search-result')).toHaveCount(1);
-  await page.locator('.search-result').click();
-  await expect(page.getByRole('dialog')).toContainText('Premium subscription');
-  await expect(page.locator('.detail-amount')).toContainText('-$11.99');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-});
-
-test('theme and profile preferences persist', async ({ page }) => {
-  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Open profile settings' }).click();
-  await page.getByLabel('Your name').fill('Jamie Taylor');
-  await page.getByRole('button', { name: 'Save preferences' }).click();
-  await expect(page.locator('.page-heading')).toContainText('Welcome back, Jamie.');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.page-heading')).toContainText('Welcome back, Jamie.');
-});
-
-test('CSV export contains only the active date and account segment', async ({ page }) => {
-  await selectAccount(page, 'High-yield savings');
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export transactions', exact: true }).click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('folio-2026-05-01-to-2026-05-31.csv');
-  const csv = await readFile((await download.path())!, 'utf8');
-  expect(csv.split('\r\n')).toHaveLength(3);
-  expect(csv).toContain('Interest earned');
-  expect(csv).toContain('Transfer from checking');
-  expect(csv).not.toContain('Rent payment');
-});
-
-test('accounts, reports, and notifications have working actions', async ({ page }) => {
-  await navigate(page, 'Accounts');
-  await expect(page.locator('.account-row')).toHaveCount(3);
-  await page
-    .locator('.account-row')
-    .filter({ hasText: 'High-yield savings' })
-    .getByRole('button', { name: 'Transactions' })
-    .click();
-  await expect(page.locator('tbody tr')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
-  await page.getByRole('button', { name: 'Mark all notifications as read' }).click();
-  await expect(page.locator('.notification-button > i')).toHaveCount(0);
-  await page.locator('.notification-item').first().click();
-  await expect(page.locator('h1')).toHaveText('Find the story in your numbers.');
-  await expect(page.locator('.report-summary')).toContainText('You saved $50.00 this period.');
-});
-
-test('chart controls change grouping, growth view, and comparison visibility', async ({ page }) => {
-  await page.getByRole('button', { name: 'Growth', exact: true }).click();
-  await expect(page.locator('.chart-total')).toContainText('$5,165.50');
-  await page.getByTitle('Toggle previous period comparison', { exact: true }).click();
-  await expect(page.locator('.balance-chart .recharts-area')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Change cash flow grouping' }).click();
-  await expect(page.getByRole('button', { name: 'Change cash flow grouping' })).toContainText(
-    'Monthly'
-  );
-  await expect(page.locator('.cashflow-chart .recharts-bar-rectangle path')).toHaveCount(2);
-});
-
-test('responsive layouts avoid horizontal overflow and mobile navigation works', async ({
-  page,
-}) => {
-  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.waitForTimeout(150);
-    const dimensions = await page.evaluate(() => ({
-      content: document.documentElement.scrollWidth,
-      viewport: innerWidth,
-    }));
-    expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(
-      dimensions.viewport
+  test('date presets and the account filter update every number', async ({ page }) => {
+    await preset(page, 'Last month');
+    await expect(kpis(page).nth(1)).toHaveText('৳60,000.00');
+    await expect(kpis(page).nth(2)).toHaveText('৳20,000.00');
+    await expect(page.locator('.donut-center strong')).toHaveText('৳20,000.00');
+    await preset(page, 'This month');
+    await selectAccount(page, 'bKash');
+    await expect(kpis(page)).toHaveText(['৳2,849.50', '৳0.00', '৳4,150.50', '0.0%']);
+    await expect(page.locator('.count-label').first()).toHaveText('3');
+    await preset(page, 'This year');
+    await expect(page.getByRole('button', { name: 'Change cash flow grouping' })).toContainText(
+      'Monthly'
     );
-    const clippedMetrics = await page
-      .locator('.kpi-value')
-      .evaluateAll(elements => elements.filter(el => el.scrollWidth > el.clientWidth + 2).length);
-    expect(clippedMetrics, `clipped KPI values at ${width}px`).toBe(0);
-  }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Open navigation' }).click();
-  await expect(page.locator('.sidebar')).toBeVisible();
-  await navigate(page, 'Transactions');
-  await expect(page.locator('h1')).toHaveText('Every move, made clear.');
-  await expect(page.locator('.sidebar')).not.toHaveClass(/sidebar-open/);
-  await page.locator('.date-filter').click();
-  const popup = await page.locator('.date-popover').boundingBox();
-  expect(popup!.x).toBeGreaterThanOrEqual(0);
-  expect(popup!.x + popup!.width).toBeLessThanOrEqual(390);
-});
+  });
 
-test('keyboard focus starts in search and stays inside the active dialog', async ({ page }) => {
-  await page.keyboard.press('Control+k');
-  const search = page.getByLabel('Search all transactions');
-  await expect(search).toBeFocused();
-  await page.keyboard.type('Spotify');
-  await expect(page.locator('.search-result')).toHaveCount(1);
-  await page.locator('.search-result').click();
-  await expect(page.getByRole('dialog', { name: 'Transaction details' })).toBeVisible();
-  await expect(page.getByLabel('A note for future you')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-});
+  test('custom ranges are validated', async ({ page }) => {
+    await page.locator('.date-filter').click();
+    await page.getByLabel('From', { exact: true }).fill('2026-05-10');
+    await page.getByLabel('To', { exact: true }).fill('2026-05-01');
+    await expect(page.getByRole('button', { name: 'Apply date range' })).toBeDisabled();
+    await page.getByLabel('To', { exact: true }).fill('2026-05-10');
+    await page.getByRole('button', { name: 'Apply date range' }).click();
+    await expect(page.locator('.date-filter')).toContainText('May 10 - 10, 2026');
+    await expect(kpis(page).nth(2)).toHaveText('৳2,400.00');
+  });
 
-test('empty transaction ranges remain useful and explain the empty state', async ({ page }) => {
-  await selectAccount(page, 'High-yield savings');
-  await page.locator('.date-filter').click();
-  await page.getByLabel('From', { exact: true }).fill('2026-05-02');
-  await page.getByLabel('To', { exact: true }).fill('2026-05-02');
-  await page.getByRole('button', { name: 'Apply date range' }).click();
-  await expect(page.locator('.kpi-value').nth(1)).toHaveText('$0.00');
-  await expect(page.locator('.kpi-value').nth(2)).toHaveText('$0.00');
-  await expect(page.getByText('No transactions found')).toBeVisible();
-  await expect(page.locator('.donut-center strong')).toHaveText('$0.00');
-  await expect(page.locator('.cashflow-footer strong')).toHaveText('+$0.00');
+  test('transactions can be edited and deleted', async ({ page }) => {
+    await navigate(page, 'Transactions');
+    await page.locator('tbody tr').filter({ hasText: 'Restaurant' }).click();
+    await dialog(page).getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(dialog(page).getByLabel('Amount (৳)')).toHaveValue('2400.00');
+    await dialog(page).getByLabel('Amount (৳)').fill('2600');
+    await dialog(page).getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.locator('.transaction-summary')).toContainText('Money out৳26,750.50');
+
+    await page.locator('tbody tr').filter({ hasText: 'Pharmacy' }).click();
+    await dialog(page).getByRole('button', { name: 'Delete' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.locator('tbody tr').filter({ hasText: 'Pharmacy' })).toHaveCount(0);
+    await expect(page.locator('.transaction-summary')).toContainText('Money out৳26,100.50');
+    await page.reload();
+    await navigate(page, 'Transactions');
+    await expect(page.locator('.count-label')).toHaveText('8');
+  });
+
+  test('transfers move balances and are edited and deleted as one', async ({ page }) => {
+    await navigate(page, 'Transactions');
+    await page.locator('tbody tr').filter({ hasText: 'Card payment' }).first().click();
+    await expect(dialog(page)).toContainText('From');
+    await expect(dialog(page).locator('.detail-list')).toContainText('City Bank');
+    await expect(dialog(page).locator('.detail-list')).toContainText('Visa Card');
+    await dialog(page).getByRole('button', { name: 'Edit', exact: true }).click();
+    // Paying 12,400 clears the card: -10,000 - 2,400 + 12,400.
+    await dialog(page).getByLabel('Amount (৳)').fill('12400');
+    await dialog(page).getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.locator('tbody tr').filter({ hasText: 'Card payment' })).toHaveCount(2);
+
+    await navigate(page, 'Accounts');
+    await expect(accountBalance(page, 'Visa Card')).toHaveText('৳0.00');
+    await expect(accountBalance(page, 'City Bank')).toHaveText('৳1,12,600.00');
+
+    await navigate(page, 'Transactions');
+    await page.locator('tbody tr').filter({ hasText: 'Card payment' }).first().click();
+    await dialog(page).getByRole('button', { name: 'Delete' }).click();
+    await expect(page.locator('tbody tr').filter({ hasText: 'Card payment' })).toHaveCount(0);
+    await expect(page.locator('.transaction-summary')).toContainText('Money in৳60,000.00');
+  });
+
+  test('table search, filters and sorting work together', async ({ page }) => {
+    await navigate(page, 'Transactions');
+    await page.getByRole('columnheader', { name: 'Amount' }).getByRole('button').click();
+    await expect(page.locator('tbody tr').first().locator('.amount-cell')).toHaveText(
+      '+৳60,000.00'
+    );
+    await page.getByRole('columnheader', { name: 'Amount' }).getByRole('button').click();
+    await expect(page.locator('tbody tr').first().locator('.amount-cell')).toHaveText(
+      '-৳20,000.00'
+    );
+    await page.getByLabel('Filter by transaction type').selectOption('transfer');
+    await expect(page.locator('tbody tr')).toHaveCount(4);
+    await page.getByLabel('Filter by transaction type').selectOption('all');
+    await page.getByLabel('Filter by category').selectOption({ label: 'Uncategorized' });
+    await expect(page.locator('tbody tr')).toHaveCount(1);
+    await page.getByLabel('Search transactions in table').fill('nothing like this');
+    await expect(page.getByText('No transactions found')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear table filters' }).click();
+    await expect(page.locator('tbody tr')).toHaveCount(9);
+  });
+
+  test('clicking a spending category opens its transactions', async ({ page }) => {
+    await page.locator('.category-legend button').filter({ hasText: 'Groceries' }).click();
+    await expect(page.locator('h1')).toHaveText('Every move, made clear.');
+    await expect(page.locator('tbody tr')).toHaveCount(1);
+    await expect(page.locator('tbody')).toContainText('Shwapno groceries');
+  });
+
+  test('budgets scale to the selected days and categories can be managed', async ({ page }) => {
+    await navigate(page, 'Budgets');
+    await page.getByRole('button', { name: 'Edit Groceries budget' }).click();
+    await page.locator('#budget-amount').fill('5000');
+    await page.getByRole('button', { name: 'Save budget' }).click();
+    // 5,000 a month x 20/31 days = 3,226; spent 3,500.50.
+    const groceries = page.locator('.budget-item').filter({ hasText: 'Groceries' });
+    await expect(groceries).toContainText('of ৳3,226');
+    await expect(groceries).toContainText('৳275 over budget');
+
+    await page.getByRole('button', { name: 'Manage categories' }).click();
+    await dialog(page).getByRole('button', { name: 'Edit Groceries' }).click();
+    await dialog(page).getByLabel('Name').fill('Bazar');
+    await dialog(page).getByRole('button', { name: 'Save category' }).click();
+    await expect(page.locator('.budget-item').filter({ hasText: 'Bazar' })).toContainText(
+      'of ৳3,226'
+    );
+
+    await page.getByRole('button', { name: 'Manage categories' }).click();
+    await dialog(page).getByRole('button', { name: 'Edit Bazar' }).click();
+    await dialog(page).getByRole('button', { name: 'Delete category' }).click();
+    await navigate(page, 'Transactions');
+    await expect(page.locator('tbody tr').filter({ hasText: 'Shwapno groceries' })).toContainText(
+      'Uncategorized'
+    );
+  });
+
+  test('deleting an account removes its transactions and both sides of its transfers', async ({
+    page,
+  }) => {
+    await navigate(page, 'Accounts');
+    await page.getByRole('button', { name: 'Edit Visa Card' }).click();
+    await dialog(page).getByRole('button', { name: 'Delete account' }).click();
+    await expect(page.locator('.account-row')).toHaveCount(2);
+    // The card payment leg is removed from City Bank too: 1,17,000 + 8,000.
+    await expect(accountBalance(page, 'City Bank')).toHaveText('৳1,25,000.00');
+  });
+
+  test('savings goals can be created, funded, withdrawn and deleted', async ({ page }) => {
+    await navigate(page, 'Savings goals');
+    await expect(page.getByText('No savings goals yet')).toBeVisible();
+    await page.getByRole('button', { name: 'New goal' }).click();
+    await page.getByLabel('Goal name').fill('Emergency fund');
+    await page.getByLabel('Target (৳)').fill('100000');
+    await dialog(page).getByRole('button', { name: 'Add goal' }).click();
+    const goal = page.locator('.goal-item').filter({ hasText: 'Emergency fund' });
+    await goal.getByRole('button', { name: 'Add or take out' }).click();
+    await page.getByLabel('Amount (৳)').fill('30000');
+    await dialog(page).getByRole('button', { name: 'Add to your goal' }).click();
+    await expect(goal.locator('.goal-percent')).toHaveText('30% of the way there');
+    await goal.getByRole('button', { name: 'Add or take out' }).click();
+    await dialog(page).getByRole('button', { name: 'Take out' }).first().click();
+    await page.getByLabel('Amount (৳)').fill('5000');
+    await dialog(page).locator('form').getByRole('button', { name: 'Take out' }).last().click();
+    await expect(goal.locator('.goal-amount strong')).toHaveText('৳25,000');
+    await goal.getByRole('button', { name: 'Edit Emergency fund' }).click();
+    await dialog(page).getByRole('button', { name: 'Delete goal' }).click();
+    await expect(page.locator('.goal-item')).toHaveCount(0);
+  });
+
+  test('currency, theme and name are saved', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByLabel('Your name').fill('Karim Uddin');
+    await dialog(page).getByRole('button', { name: /USD/ }).click();
+    await dialog(page).getByRole('button', { name: 'Dark', exact: true }).click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(kpis(page).first()).toHaveText('$115,449.50');
+    await page.reload();
+    await expect(kpis(page).first()).toHaveText('$115,449.50');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('.page-heading')).toContainText('Welcome back, Karim.');
+  });
+
+  test('a CSV export can be imported again without creating duplicates', async ({ page }) => {
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export transactions', exact: true }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('folio-2026-05-01-to-2026-05-20.csv');
+    const csvPath = (await download.path())!;
+    const csv = await readFile(csvPath, 'utf8');
+    expect(csv.split('\r\n')).toHaveLength(10);
+    expect(csv).toContain('Amount (BDT)');
+    expect(csv).toContain('"Pharmacy","Expense","","bKash","-650.00"');
+
+    await navigate(page, 'Transactions');
+    await page.locator('tbody tr').filter({ hasText: 'Pharmacy' }).click();
+    await dialog(page).getByRole('button', { name: 'Delete' }).click();
+    await page.getByLabel('Choose a CSV file to import').setInputFiles(csvPath);
+    await expect(page.locator('.toast')).toContainText(
+      'Imported 1 transactions. 8 already recorded'
+    );
+    await expect(page.locator('.count-label')).toHaveText('9');
+    await page.getByLabel('Choose a CSV file to import').setInputFiles(csvPath);
+    await expect(page.locator('.toast')).toContainText('9 already recorded and skipped.');
+    await expect(page.locator('.count-label')).toHaveText('9');
+  });
+
+  test('CSV rows that cannot be read are reported', async ({ page }, testInfo) => {
+    const file = testInfo.outputPath('bad.csv');
+    await writeFile(file, 'Date,Name,Account,Amount\n2026-05-02,Tea,Unknown bank,50\n');
+    await page.getByLabel('Choose a CSV file to import').setInputFiles(file);
+    await expect(page.locator('.toast')).toContainText('no account named "Unknown bank"');
+  });
+
+  test('a backup file restores the workspace', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Back up' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('folio-backup-2026-05-20.json');
+    const backupPath = (await download.path())!;
+    const backup = JSON.parse(await readFile(backupPath, 'utf8'));
+    expect(backup).toMatchObject({ app: 'folio', schema: 2 });
+    expect(backup.data.transactions).toHaveLength(TRANSACTIONS.length);
+    expect(backup.data.accounts).toHaveLength(3);
+
+    await page.getByRole('button', { name: 'Delete all' }).click();
+    await expect(
+      page.getByRole('heading', { name: "Let's set up your money picture." })
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByLabel('Restore from backup file').setInputFiles({
+      name: 'not-a-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('nope'),
+    });
+    await expect(page.locator('.toast')).toContainText('not a valid backup');
+    await page.getByLabel('Restore from backup file').setInputFiles(backupPath);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(kpis(page).first()).toHaveText('৳1,15,449.50');
+    await expect(page.locator('.toast')).toContainText('Backup restored');
+  });
+
+  test('keyboard search finds any transaction and keeps focus in the dialog', async ({ page }) => {
+    await page.keyboard.press('Control+k');
+    const search = page.getByLabel('Search all transactions');
+    await expect(search).toBeFocused();
+    await page.keyboard.type('april rent');
+    await expect(page.locator('.search-result')).toHaveCount(1);
+    await page.locator('.search-result').click();
+    await expect(page.getByRole('dialog', { name: 'Transaction details' })).toBeVisible();
+    await expect(page.locator('.detail-amount')).toContainText('-৳20,000.00');
+    await expect(page.getByLabel('Note')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+  });
+
+  test('responsive layouts avoid horizontal overflow and mobile navigation works', async ({
+    page,
+  }) => {
+    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), {
+          message: `horizontal overflow at ${width}px`,
+        })
+        .toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await navigate(page, 'Transactions');
+    await expect(page.locator('.sidebar')).not.toHaveClass(/sidebar-open/);
+    await page.locator('.date-filter').click();
+    const popup = await page.locator('.date-popover').boundingBox();
+    expect(popup!.x).toBeGreaterThanOrEqual(0);
+    expect(popup!.x + popup!.width).toBeLessThanOrEqual(390);
+  });
 });
 
 test('damaged saved data is recovered instead of crashing the app', async ({ page }) => {
-  await page.evaluate(() => {
-    localStorage.setItem('folio-goals', '{}');
-    localStorage.setItem('folio-budgets', JSON.stringify({ Housing: 'lots' }));
-    localStorage.setItem('folio-transactions-v2', '{broken');
+  await seed(page, {
+    'folio-goals-v3': '{}',
+    'folio-categories': 'not json',
   });
+  await page.evaluate(() => localStorage.setItem('folio-transactions-v3', '{broken'));
   await page.reload();
-  await expect(page.locator('.kpi-value').first()).toHaveText('$48,562.00');
+  await expect(kpis(page).first()).toHaveText('৳42,000.00');
   await expect(page.locator('.toast')).toContainText('A copy of the original was kept');
   expect(
-    await page.evaluate(() => localStorage.getItem('folio-recovery:folio-transactions-v2'))
+    await page.evaluate(() => localStorage.getItem('folio-recovery:folio-transactions-v3'))
   ).toBe('{broken');
-  await navigate(page, 'Savings goals');
-  await expect(page.locator('.goal-item')).toHaveCount(3);
   await navigate(page, 'Budgets');
-  await expect(page.locator('.budget-grid')).not.toContainText('NaN');
-});
-
-test('a backup file restores the workspace', async ({ page }) => {
-  await page.getByRole('button', { name: 'Open profile settings' }).click();
-  await page.getByLabel('Your name').fill('Jamie Taylor');
-  await page.getByRole('button', { name: 'Save preferences' }).click();
-
-  await page.getByRole('button', { name: 'Open profile settings' }).click();
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Back up' }).click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^folio-backup-\d{4}-\d{2}-\d{2}\.json$/);
-  const backupPath = (await download.path())!;
-  const backup = JSON.parse(await readFile(backupPath, 'utf8'));
-  expect(backup).toMatchObject({ app: 'folio', schema: 1, data: { name: 'Jamie Taylor' } });
-  expect(backup.data.transactions).toHaveLength(384);
-
-  await page.getByLabel('Your name').fill('Someone Else');
-  await page.getByRole('button', { name: 'Save preferences' }).click();
-  await expect(page.locator('.page-heading')).toContainText('Welcome back, Someone.');
-
-  await page.getByRole('button', { name: 'Open profile settings' }).click();
-  await page.getByLabel('Restore from backup file').setInputFiles({
-    name: 'not-a-backup.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from('nope'),
-  });
-  await expect(page.locator('.toast')).toContainText('not a valid backup');
-
-  page.once('dialog', dialog => dialog.accept());
-  await page.getByLabel('Restore from backup file').setInputFiles(backupPath);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.page-heading')).toContainText('Welcome back, Jamie.');
-  await expect(page.locator('.toast')).toContainText('Backup restored');
-});
-
-test('charts stay stable during theme changes and category hover', async ({ page }) => {
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(2000);
-  const sectors = page.locator('.donut-chart .recharts-pie-sector path');
-  const original = await sectors.evaluateAll(paths => paths.map(path => path.getAttribute('d')));
-  expect(original).toHaveLength(6);
-  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-  expect(await sectors.evaluateAll(paths => paths.map(path => path.getAttribute('d')))).toEqual(
-    original
-  );
-  await page.locator('.category-legend button').first().hover();
-  await page.waitForTimeout(100);
-  expect(await sectors.evaluateAll(paths => paths.map(path => path.getAttribute('d')))).toEqual(
-    original
-  );
-  await expect(page.locator('.donut-center strong')).toHaveText('$1,450.00');
+  await expect(page.locator('.budget-item').first()).toBeVisible();
 });

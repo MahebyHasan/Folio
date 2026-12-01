@@ -1,11 +1,17 @@
 import {
-  ACCOUNTS,
-  DEFAULT_BUDGETS,
-  type AccountId,
+  ACCOUNT_COLORS,
+  ACCOUNT_TYPE_IDS,
+  CATEGORY_COLORS,
+  DEFAULT_CATEGORIES,
+  isValidDate,
+  newId,
+  type Account,
+  type AccountType,
+  type Category,
   type Goal,
   type Transaction,
-  type TransactionKind,
 } from './data';
+import { isCurrency, isMinorAmount, type CurrencyCode } from './money';
 
 /**
  * Persistence layer: every value read from localStorage is validated before the app
@@ -14,116 +20,148 @@ import {
  */
 
 export const STORAGE_KEYS = {
+  settings: 'folio-settings',
+  accounts: 'folio-accounts',
+  categories: 'folio-categories',
+  transactions: 'folio-transactions-v3',
+  goals: 'folio-goals-v3',
+} as const;
+/** Keys written by the old demo version. Their sample data is removed on first start. */
+export const LEGACY_KEYS = {
   theme: 'folio-theme',
   name: 'folio-name',
-  transactions: 'folio-transactions-v2',
-  goals: 'folio-goals',
-  budgets: 'folio-budgets',
+  others: ['folio-transactions', 'folio-transactions-v2', 'folio-goals', 'folio-budgets'],
 } as const;
+const LEGACY_DEMO_NAME = 'Alex Morgan';
 const APP_PREFIX = 'folio-';
 export const RECOVERY_PREFIX = 'folio-recovery:';
-export const BACKUP_SCHEMA = 1;
+export const BACKUP_SCHEMA = 2;
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
 export type Theme = 'light' | 'dark';
+export type Settings = { name: string; theme: Theme; currency: CurrencyCode };
+export const DEFAULT_SETTINGS: Settings = { name: '', theme: 'light', currency: 'BDT' };
+
 export type AppData = {
-  name: string;
-  theme: Theme;
+  settings: Settings;
+  accounts: Account[];
+  categories: Category[];
   transactions: Transaction[];
   goals: Goal[];
-  budgets: Record<string, number>;
 };
 /** A validated value plus the number of entries that had to be skipped or repaired. */
 export type Validated<T> = { value: T; issues: number };
 export type Validator<T> = (value: unknown) => Validated<T> | null;
 
-export type StorageIssue = { kind: 'recovered' | 'reset' | 'write-failed'; key: string };
-
-const ACCOUNT_IDS: readonly string[] = ACCOUNTS.map(account => account.id);
-const KINDS: readonly string[] = ['income', 'expense', 'transfer'] satisfies TransactionKind[];
+export type StorageIssue = {
+  kind: 'recovered' | 'reset' | 'write-failed' | 'demo-removed';
+  key: string;
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
 const isText = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== '';
+const isColor = (value: unknown): value is string =>
+  typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+const optionalText = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
-/** True for a real calendar date in YYYY-MM-DD form (rejects e.g. 2026-02-30). */
-export function isValidDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-  );
-}
-
-export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
-
-function toTransaction(value: unknown): Transaction | null {
+function toAccount(value: unknown, index: number): Account | null {
   if (!isRecord(value)) return null;
-  const { id, date, name, description, amount, category, account, kind, logo, status, note } =
-    value;
+  const { id, name, type, openingBalance, color } = value;
   if (
     !isText(id) ||
-    !isValidDate(date) ||
     !isText(name) ||
-    !isFiniteNumber(amount) ||
-    !isText(category) ||
-    typeof account !== 'string' ||
-    !ACCOUNT_IDS.includes(account) ||
-    typeof kind !== 'string' ||
-    !KINDS.includes(kind)
+    !ACCOUNT_TYPE_IDS.includes(type as AccountType) ||
+    !isMinorAmount(openingBalance)
   ) {
     return null;
   }
   return {
     id,
+    name: name.trim(),
+    type: type as AccountType,
+    openingBalance,
+    color: isColor(color) ? color : ACCOUNT_COLORS[index % ACCOUNT_COLORS.length],
+  };
+}
+
+function toCategory(value: unknown, index: number): Category | null {
+  if (!isRecord(value)) return null;
+  const { id, name, kind, color, budget } = value;
+  if (!isText(id) || !isText(name) || (kind !== 'expense' && kind !== 'income')) return null;
+  return {
+    id,
+    name: name.trim(),
+    kind,
+    color: isColor(color) ? color : CATEGORY_COLORS[index % CATEGORY_COLORS.length],
+    budget: kind === 'expense' && isMinorAmount(budget) && budget > 0 ? budget : 0,
+  };
+}
+
+function toTransaction(value: unknown): Transaction | null {
+  if (!isRecord(value)) return null;
+  const { id, date, name, amount, kind, accountId, categoryId, transferId, note } = value;
+  if (
+    !isText(id) ||
+    !isValidDate(date) ||
+    !isText(name) ||
+    !isMinorAmount(amount) ||
+    amount === 0 ||
+    !isText(accountId) ||
+    (kind === 'income' && amount < 0) ||
+    (kind === 'expense' && amount > 0) ||
+    (kind !== 'income' && kind !== 'expense' && kind !== 'transfer')
+  ) {
+    return null;
+  }
+  const transaction: Transaction = {
+    id,
     date,
     name,
-    description: typeof description === 'string' ? description : '',
     amount,
-    category,
-    account: account as AccountId,
-    kind: kind as TransactionKind,
-    logo: typeof logo === 'string' && logo ? logo : 'custom',
-    status: status === 'Pending' ? 'Pending' : 'Completed',
-    ...(typeof note === 'string' && note ? { note } : {}),
+    kind,
+    accountId,
+    categoryId: kind !== 'transfer' && isText(categoryId) ? categoryId : null,
   };
+  const linked = optionalText(transferId);
+  if (kind === 'transfer' && linked) transaction.transferId = linked;
+  const text = optionalText(note);
+  if (text) transaction.note = text;
+  return transaction;
 }
 
 function toGoal(value: unknown): Goal | null {
   if (!isRecord(value)) return null;
-  const { id, name, target, saved, icon } = value;
+  const { id, name, target, saved } = value;
   if (
     !isText(id) ||
     !isText(name) ||
-    !isFiniteNumber(target) ||
+    !isMinorAmount(target) ||
     target <= 0 ||
-    !isFiniteNumber(saved) ||
+    !isMinorAmount(saved) ||
     saved < 0
   ) {
     return null;
   }
-  return { id, name, target, saved, icon: typeof icon === 'string' && icon ? icon : 'plane' };
+  return { id, name: name.trim(), target, saved };
 }
 
 /** Validates a list item by item; duplicate ids are replaced so React keys stay unique. */
 function validateList<T extends { id: string }>(
   value: unknown,
-  convert: (item: unknown) => T | null,
+  convert: (item: unknown, index: number) => T | null,
   idPrefix: string
 ): Validated<T[]> | null {
   if (!Array.isArray(value)) return null;
   const seen = new Set<string>();
   const items: T[] = [];
   let issues = 0;
-  for (const raw of value) {
-    const item = convert(raw);
+  value.forEach((raw, index) => {
+    const item = convert(raw, index);
     if (!item) {
       issues += 1;
-      continue;
+      return;
     }
     if (seen.has(item.id)) {
       item.id = newId(idPrefix);
@@ -131,32 +169,40 @@ function validateList<T extends { id: string }>(
     }
     seen.add(item.id);
     items.push(item);
-  }
+  });
   return { value: items, issues };
 }
 
+export const validateAccounts: Validator<Account[]> = value =>
+  validateList(value, toAccount, 'account');
+export const validateCategories: Validator<Category[]> = value =>
+  validateList(value, toCategory, 'cat');
 export const validateTransactions: Validator<Transaction[]> = value =>
-  validateList(value, toTransaction, 'custom');
-
+  validateList(value, toTransaction, 'txn');
 export const validateGoals: Validator<Goal[]> = value => validateList(value, toGoal, 'goal');
 
-/** Keeps valid limits and fills any missing category from the defaults (prevents $NaN). */
-export const validateBudgets: Validator<Record<string, number>> = value => {
+/** Each setting falls back to its default on its own, so one bad field does not reset all. */
+export const validateSettings: Validator<Settings> = value => {
   if (!isRecord(value)) return null;
-  const budgets: Record<string, number> = { ...DEFAULT_BUDGETS };
   let issues = 0;
-  for (const [category, limit] of Object.entries(value)) {
-    if (isFiniteNumber(limit) && limit >= 0) budgets[category] = limit;
-    else issues += 1;
-  }
-  return { value: budgets, issues };
+  const pick = <T>(valid: boolean, field: T, fallback: T) => {
+    if (valid) return field;
+    issues += 1;
+    return fallback;
+  };
+  const settings: Settings = {
+    name: pick(
+      typeof value.name === 'string',
+      String(value.name ?? '')
+        .trim()
+        .slice(0, 40),
+      ''
+    ),
+    theme: pick(value.theme === 'light' || value.theme === 'dark', value.theme as Theme, 'light'),
+    currency: pick(isCurrency(value.currency), value.currency as CurrencyCode, 'BDT'),
+  };
+  return { value: settings, issues };
 };
-
-export const validateTheme: Validator<Theme> = value =>
-  value === 'light' || value === 'dark' ? { value, issues: 0 } : null;
-
-export const validateName: Validator<string> = value =>
-  isText(value) ? { value: value.trim().slice(0, 40), issues: 0 } : null;
 
 // Issues found before the UI is ready to listen are queued and delivered on subscribe.
 const pendingIssues: StorageIssue[] = [];
@@ -213,6 +259,42 @@ export function writeStored(key: string, value: unknown): boolean {
   }
 }
 
+/**
+ * Removes the sample data of the old demo version. The theme and a real (non-demo) name
+ * are carried over into the new settings. Runs once, before the app reads its data.
+ */
+export function removeLegacyDemoData() {
+  try {
+    const legacy = [LEGACY_KEYS.theme, LEGACY_KEYS.name, ...LEGACY_KEYS.others];
+    if (!legacy.some(key => localStorage.getItem(key) !== null)) return false;
+    if (localStorage.getItem(STORAGE_KEYS.settings) === null) {
+      const read = (key: string) => {
+        try {
+          return JSON.parse(localStorage.getItem(key) ?? 'null') as unknown;
+        } catch {
+          return null;
+        }
+      };
+      const theme = read(LEGACY_KEYS.theme);
+      const name = read(LEGACY_KEYS.name);
+      const settings: Settings = {
+        ...DEFAULT_SETTINGS,
+        theme: theme === 'dark' ? 'dark' : 'light',
+        name: typeof name === 'string' && name.trim() !== LEGACY_DEMO_NAME ? name.trim() : '',
+      };
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+    }
+    for (const key of legacy) {
+      localStorage.removeItem(key);
+      localStorage.removeItem(`${RECOVERY_PREFIX}${key}`);
+    }
+    reportIssue({ kind: 'demo-removed', key: 'legacy' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function appStorageKeys(): string[] {
   const keys: string[] = [];
   for (let index = 0; index < localStorage.length; index += 1) {
@@ -261,21 +343,17 @@ function decodeRaw(raw: Record<string, unknown>): Record<string, unknown> {
     }
     return undefined;
   };
-  return {
-    name: read(STORAGE_KEYS.name),
-    theme: read(STORAGE_KEYS.theme),
-    transactions: read(STORAGE_KEYS.transactions),
-    goals: read(STORAGE_KEYS.goals),
-    budgets: read(STORAGE_KEYS.budgets),
-  };
+  return Object.fromEntries(
+    Object.entries(STORAGE_KEYS).map(([section, key]) => [section, read(key)])
+  );
 }
 
 export type ParsedBackup = { data: AppData; exportedAt: string | null; issues: number };
 export type BackupResult = { ok: true; backup: ParsedBackup } | { ok: false; error: string };
 
 /**
- * Parses a backup file. Transactions are required; any other section that is missing
- * or unreadable keeps the value from `current`.
+ * Parses a backup file. Accounts and transactions are required; any other section that is
+ * missing or unreadable keeps the value from `current`.
  */
 export function parseBackup(text: string, current: AppData): BackupResult {
   let parsed: unknown;
@@ -287,8 +365,14 @@ export function parseBackup(text: string, current: AppData): BackupResult {
   if (!isRecord(parsed) || parsed.app !== 'folio') {
     return { ok: false, error: 'This file is not a Folio backup.' };
   }
-  if (!isFiniteNumber(parsed.schema) || parsed.schema > BACKUP_SCHEMA) {
+  if (typeof parsed.schema !== 'number' || parsed.schema > BACKUP_SCHEMA) {
     return { ok: false, error: 'This backup was made by a newer version of Folio.' };
+  }
+  if (parsed.schema < BACKUP_SCHEMA) {
+    return {
+      ok: false,
+      error: 'This backup comes from the old demo version and cannot be restored.',
+    };
   }
   const source = isRecord(parsed.data)
     ? parsed.data
@@ -297,15 +381,15 @@ export function parseBackup(text: string, current: AppData): BackupResult {
       : null;
   if (!source) return { ok: false, error: 'This backup does not contain any data.' };
 
+  const accounts = validateAccounts(source.accounts);
   const transactions = validateTransactions(source.transactions);
-  if (!transactions) {
-    return { ok: false, error: 'This backup does not contain any readable transactions.' };
+  if (!accounts || !transactions) {
+    return { ok: false, error: 'This backup does not contain readable accounts and transactions.' };
   }
+  const categories = validateCategories(source.categories);
   const goals = validateGoals(source.goals);
-  const budgets = validateBudgets(source.budgets);
-  const name = validateName(source.name);
-  const theme = validateTheme(source.theme);
-  const issues = [transactions, goals, budgets].reduce(
+  const settings = validateSettings(source.settings);
+  const issues = [accounts, transactions, categories, goals].reduce(
     (sum, section) => sum + (section ? section.issues : 0),
     0
   );
@@ -313,11 +397,11 @@ export function parseBackup(text: string, current: AppData): BackupResult {
     ok: true,
     backup: {
       data: {
+        accounts: accounts.value,
         transactions: transactions.value,
+        categories: categories ? categories.value : current.categories,
         goals: goals ? goals.value : current.goals,
-        budgets: budgets ? budgets.value : current.budgets,
-        name: name ? name.value : current.name,
-        theme: theme ? theme.value : current.theme,
+        settings: settings ? settings.value : current.settings,
       },
       exportedAt:
         typeof parsed.exportedAt === 'string' && !Number.isNaN(Date.parse(parsed.exportedAt))
@@ -327,3 +411,5 @@ export function parseBackup(text: string, current: AppData): BackupResult {
     },
   };
 }
+
+export const freshCategories = (): Category[] => DEFAULT_CATEGORIES.map(c => ({ ...c }));

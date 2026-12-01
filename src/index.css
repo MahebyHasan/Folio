@@ -1,6 +1,108 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/manrope";
 
+/*
+ * Base reset. The design was built on Tailwind's "preflight" reset; when Tailwind was
+ * removed, buttons and lists fell back to browser defaults (grey borders, padding).
+ * These are the preflight rules the styles below rely on. Being in a cascade layer,
+ * they lose to every un-layered rule, exactly as preflight did.
+ */
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  b,
+  strong {
+    font-weight: bolder;
+  }
+  small {
+    font-size: 80%;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  ol,
+  ul,
+  menu {
+    list-style: none;
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    display: block;
+    vertical-align: middle;
+  }
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+  button,
+  input,
+  select,
+  optgroup,
+  textarea,
+  ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  button,
+  input:where([type="button"], [type="reset"], [type="submit"]),
+  ::file-selector-button {
+    appearance: button;
+  }
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+
 :root {
   font-family: "Inter Variable", Inter, sans-serif;
   color: #252b2a;
@@ -767,6 +869,7 @@ h1 {
   background: #f4eff8;
 }
 .kpi-value {
+  display: block;
   font-family: "Manrope Variable", sans-serif;
   font-size: 28px;
   line-height: 1.35;
@@ -783,7 +886,7 @@ h1 {
   gap: 8px;
   margin-top: 11px;
 }
-.kpi-bottom > div:first-child {
+.kpi-bottom > :first-child {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -2928,7 +3031,7 @@ textarea {
   .kpi-value {
     font-size: 25px;
   }
-  .kpi-bottom > div:first-child {
+  .kpi-bottom > :first-child {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
@@ -3328,7 +3431,7 @@ textarea {
   .kpi-bottom {
     margin-top: 12px;
   }
-  .kpi-bottom > div:first-child {
+  .kpi-bottom > :first-child {
     flex-direction: row;
     flex-wrap: wrap;
     gap: 5px;
@@ -3649,7 +3752,7 @@ textarea {
   .kpi-bottom {
     gap: 4px;
   }
-  .kpi-bottom > div:first-child {
+  .kpi-bottom > :first-child {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
@@ -3854,6 +3957,239 @@ textarea {
   }
   .sidebar-bottom {
     padding-top: 18px;
+  }
+}
+
+/* Your own data: onboarding, editing and management screens. */
+.welcome-card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 34px 32px;
+  max-width: 720px;
+}
+.welcome-card h2 {
+  font-family: "Manrope Variable", sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+  margin: 10px 0 22px;
+}
+.welcome-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 0 0 26px;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.welcome-steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  column-gap: 12px;
+  row-gap: 4px;
+  font-size: 13px;
+}
+.welcome-steps li::before {
+  content: counter(step);
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  color: var(--green);
+  background: var(--green-bg);
+}
+.welcome-steps span {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.welcome-card .form-footnote {
+  margin-top: 18px;
+}
+.setup-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  background: var(--green-bg);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.setup-banner > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.period-hint {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.legend-empty {
+  font-size: 12px;
+  color: var(--text-faint);
+  padding: 8px 0;
+}
+.transaction-icon {
+  font-family: "Manrope Variable", sans-serif;
+  font-size: 13px;
+  font-weight: 650;
+}
+.form-segment.three-way button {
+  width: 33.333%;
+}
+.form-empty .button {
+  margin-top: 8px;
+}
+.button.danger-button {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 35%, var(--border));
+}
+.button.danger-button:hover {
+  background: var(--red-bg);
+}
+form > .danger-button.full-width {
+  margin-top: 10px;
+}
+.detail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.detail-actions .button {
+  justify-content: center;
+}
+.settings-reset button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.theme-options button {
+  text-align: left;
+}
+.theme-options button small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-top: 3px;
+}
+.currency-symbol {
+  width: 22px;
+  font-family: "Manrope Variable", sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-swatches button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+.color-swatches button.selected {
+  border-color: var(--text);
+}
+.category-manager section + section {
+  margin-top: 24px;
+}
+.category-manager-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.category-manager-heading h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.category-manager-heading .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.category-manager ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.category-manager li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.category-manager li > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.category-manager li > span {
+  flex: 1;
+  min-width: 0;
+}
+.category-manager li > small {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.budget-intro-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.account-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.goal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.goals-empty {
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+}
+.add-account-link {
+  color: var(--text-secondary);
+}
+.add-account-link .bank-mark {
+  border: 1px dashed var(--border-strong);
+}
+@media (max-width: 700px) {
+  .welcome-card {
+    padding: 24px 18px;
+  }
+  .welcome-card h2 {
+    font-size: 23px;
+  }
+  .budget-intro-actions {
+    align-items: flex-start;
+  }
+  .account-row {
+    flex-wrap: wrap;
   }
 }
 

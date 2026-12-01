@@ -1,0 +1,146 @@
+import {
+  sortTransactions,
+  type Account,
+  type Category,
+  type Goal,
+  type Transaction,
+} from '../data';
+import {
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  freshCategories,
+  validateAccounts,
+  validateCategories,
+  validateGoals,
+  validateSettings,
+  validateTransactions,
+  type AppData,
+  type Settings,
+} from '../storage';
+import { useStoredState } from './useStoredState';
+
+const upsert = <T extends { id: string }>(items: T[], item: T) =>
+  items.some(existing => existing.id === item.id)
+    ? items.map(existing => (existing.id === item.id ? item : existing))
+    : [...items, item];
+
+/** All saved data plus the operations that change it. Every change is persisted. */
+export function useWorkspace() {
+  const [settings, setSettings] = useStoredState<Settings>(
+    STORAGE_KEYS.settings,
+    DEFAULT_SETTINGS,
+    validateSettings
+  );
+  const [accounts, setAccounts] = useStoredState<Account[]>(
+    STORAGE_KEYS.accounts,
+    [],
+    validateAccounts
+  );
+  const [categories, setCategories] = useStoredState<Category[]>(
+    STORAGE_KEYS.categories,
+    freshCategories(),
+    validateCategories
+  );
+  const [transactions, setTransactions] = useStoredState<Transaction[]>(
+    STORAGE_KEYS.transactions,
+    [],
+    validateTransactions
+  );
+  const [goals, setGoals] = useStoredState<Goal[]>(STORAGE_KEYS.goals, [], validateGoals);
+
+  return {
+    settings,
+    accounts,
+    categories,
+    transactions,
+    goals,
+
+    updateSettings(patch: Partial<Settings>) {
+      setSettings(current => ({ ...current, ...patch }));
+    },
+
+    saveAccount(account: Account) {
+      setAccounts(current => upsert(current, account));
+    },
+    /** Deletes the account, its transactions, and both legs of transfers that touch it. */
+    deleteAccount(id: string) {
+      setAccounts(current => current.filter(account => account.id !== id));
+      setTransactions(current => {
+        const transfers = new Set(
+          current.filter(t => t.accountId === id && t.transferId).map(t => t.transferId)
+        );
+        return current.filter(
+          t => t.accountId !== id && !(t.transferId && transfers.has(t.transferId))
+        );
+      });
+    },
+
+    saveCategory(category: Category) {
+      setCategories(current => upsert(current, category));
+    },
+    /** Deletes the category; its transactions become uncategorised. */
+    deleteCategory(id: string) {
+      setCategories(current => current.filter(category => category.id !== id));
+      setTransactions(current =>
+        current.map(t => (t.categoryId === id ? { ...t, categoryId: null } : t))
+      );
+    },
+
+    /** Adds `added` and removes the transactions with `replacedIds` (used for edits). */
+    saveTransactions(added: Transaction[], replacedIds: string[] = []) {
+      setTransactions(current =>
+        sortTransactions([...current.filter(t => !replacedIds.includes(t.id)), ...added])
+      );
+    },
+    updateNote(id: string, note: string) {
+      setTransactions(current =>
+        current.map(t => {
+          if (t.id !== id) return t;
+          const { note: _previous, ...rest } = t;
+          return note.trim() ? { ...rest, note: note.trim() } : rest;
+        })
+      );
+    },
+    /** Deletes a transaction; for a transfer, both legs are deleted. */
+    deleteTransaction(id: string) {
+      setTransactions(current => {
+        const target = current.find(t => t.id === id);
+        if (!target) return current;
+        return current.filter(
+          t => t.id !== id && !(target.transferId && t.transferId === target.transferId)
+        );
+      });
+    },
+
+    saveGoal(goal: Goal) {
+      setGoals(current => upsert(current, goal));
+    },
+    deleteGoal(id: string) {
+      setGoals(current => current.filter(goal => goal.id !== id));
+    },
+    contribute(id: string, amount: number) {
+      setGoals(current =>
+        current.map(goal =>
+          goal.id === id ? { ...goal, saved: Math.max(0, goal.saved + amount) } : goal
+        )
+      );
+    },
+
+    replaceAll(data: AppData) {
+      setSettings(data.settings);
+      setAccounts(data.accounts);
+      setCategories(data.categories);
+      setTransactions(sortTransactions(data.transactions));
+      setGoals(data.goals);
+    },
+    /** Deletes every account, transaction and goal. Settings are kept. */
+    clearData() {
+      setAccounts([]);
+      setCategories(freshCategories());
+      setTransactions([]);
+      setGoals([]);
+    },
+  };
+}
+
+export type Workspace = ReturnType<typeof useWorkspace>;

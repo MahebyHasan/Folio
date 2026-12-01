@@ -1,160 +1,211 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  money,
-  previousRange,
-  filterTransactions,
+  DEFAULT_CATEGORIES,
   accountBalance,
-  getSummary,
+  balancesAt,
+  budgetPeriodFactor,
+  datePresets,
   getCashFlow,
-  exportCSV,
+  getSummary,
+  isValidDate,
+  makeTransfer,
   parseTransactionsCSV,
-  SAMPLE_TRANSACTIONS,
-  TODAY,
-  DEFAULT_RANGE,
-  OPENING_BALANCES,
+  previousRange,
+  spendingByCategory,
+  transactionsToCSV,
+  type Account,
+  type Transaction,
 } from './data';
 
-describe('money', () => {
-  it('formats positive values as USD', () => {
-    expect(money(1234.5)).toBe('$1,234.50');
-  });
-  it('formats negative values with minus sign', () => {
-    expect(money(-50)).toBe('-$50.00');
-  });
-  it('rounds tiny values to zero', () => {
-    expect(money(0.004)).toBe('$0.00');
-  });
+const accounts: Account[] = [
+  { id: 'bank', name: 'City Bank', type: 'bank', openingBalance: 1_000_000, color: '#376fa1' },
+  { id: 'card', name: 'Visa card', type: 'card', openingBalance: -200_000, color: '#8370a0' },
+];
+const categories = DEFAULT_CATEGORIES.map(c => ({ ...c }));
+const tx = (
+  t: Partial<Transaction> & Pick<Transaction, 'id' | 'date' | 'amount'>
+): Transaction => ({
+  name: t.id,
+  kind: t.amount > 0 ? 'income' : 'expense',
+  accountId: 'bank',
+  categoryId: null,
+  ...t,
 });
-
-describe('previousRange', () => {
-  it('returns previous month for full-month range', () => {
-    const r = previousRange({ start: '2026-05-01', end: '2026-05-31' });
-    expect(r).toEqual({ start: '2026-04-01', end: '2026-04-30' });
-  });
-  it('handles custom range by day count', () => {
-    const r = previousRange({ start: '2026-05-02', end: '2026-05-02' });
-    expect(r).toEqual({ start: '2026-05-01', end: '2026-05-01' });
-  });
+const [transferOut, transferIn] = makeTransfer({
+  date: '2026-05-20',
+  name: 'Card payment',
+  amount: 200_000,
+  fromId: 'bank',
+  toId: 'card',
 });
+const transactions: Transaction[] = [
+  tx({ id: 'apr-salary', date: '2026-04-10', amount: 5_000_000, categoryId: 'cat-salary' }),
+  tx({ id: 'may-salary', date: '2026-05-01', amount: 5_000_000, categoryId: 'cat-salary' }),
+  tx({ id: 'groceries', date: '2026-05-03', amount: -150_050, categoryId: 'cat-groceries' }),
+  tx({
+    id: 'dinner',
+    date: '2026-05-10',
+    amount: -300_000,
+    accountId: 'card',
+    categoryId: 'cat-dining',
+  }),
+  transferOut,
+  transferIn,
+  tx({ id: 'misc', date: '2026-05-25', amount: -50_000 }),
+];
+const may = { start: '2026-05-01', end: '2026-05-31' };
 
-describe('filterTransactions', () => {
-  it('filters by date range', () => {
-    const result = filterTransactions(
-      SAMPLE_TRANSACTIONS,
-      { start: '2026-05-01', end: '2026-05-31' },
-      'all'
-    );
-    expect(result.length).toBeGreaterThan(0);
-    result.forEach(t => {
-      expect(t.date >= '2026-05-01').toBe(true);
-      expect(t.date <= '2026-05-31').toBe(true);
+describe('dates', () => {
+  it('validates real calendar dates only', () => {
+    expect(isValidDate('2028-02-29')).toBe(true);
+    expect(isValidDate('2026-02-30')).toBe(false);
+    expect(isValidDate('2026-5-1')).toBe(false);
+  });
+  it('compares a whole month with the month before, across years', () => {
+    expect(previousRange(may)).toEqual({ start: '2026-04-01', end: '2026-04-30' });
+    expect(previousRange({ start: '2026-01-01', end: '2026-01-31' })).toEqual({
+      start: '2025-12-01',
+      end: '2025-12-31',
     });
   });
-  it('filters by account', () => {
-    const result = filterTransactions(SAMPLE_TRANSACTIONS, DEFAULT_RANGE, 'savings');
-    result.forEach(t => expect(t.account).toBe('savings'));
+  it('compares other ranges with the same number of days before', () => {
+    expect(previousRange({ start: '2026-05-11', end: '2026-05-20' })).toEqual({
+      start: '2026-05-01',
+      end: '2026-05-10',
+    });
+  });
+  it('builds presets from the real current date', () => {
+    const presets = Object.fromEntries(datePresets('2026-03-15').map(p => [p.label, p.range]));
+    expect(presets['This month']).toEqual({ start: '2026-03-01', end: '2026-03-15' });
+    expect(presets['Last month']).toEqual({ start: '2026-02-01', end: '2026-02-28' });
+    expect(presets['Last 3 months']).toEqual({ start: '2026-01-01', end: '2026-03-15' });
+    expect(presets['This year']).toEqual({ start: '2026-01-01', end: '2026-03-15' });
+    expect(presets['Last 12 months']).toEqual({ start: '2025-04-01', end: '2026-03-15' });
+  });
+  it('scales monthly budgets to the selected days', () => {
+    expect(budgetPeriodFactor(may)).toBeCloseTo(1, 10);
+    expect(budgetPeriodFactor({ start: '2026-06-01', end: '2026-06-15' })).toBeCloseTo(0.5, 10);
   });
 });
 
 describe('getSummary', () => {
-  it('computes correct KPIs for May 2026', () => {
-    const s = getSummary(SAMPLE_TRANSACTIONS, { start: '2026-05-01', end: TODAY }, 'all');
-    expect(s.balance).toBeCloseTo(48562, 1);
-    expect(s.income).toBe(8450);
-    expect(s.expenses).toBe(3284.5);
-    expect(s.savings).toBeCloseTo(61.1, 1);
+  const summary = getSummary(transactions, accounts, may, 'all');
+  it('adds up income and expenses in exact minor units', () => {
+    expect(summary.income).toBe(5_000_000);
+    expect(summary.expenses).toBe(500_050);
+    expect(summary.net).toBe(4_499_950);
+    expect(summary.savings).toBeCloseTo(89.999, 3);
+    expect(summary.count).toBe(6);
   });
-  it('excludes transfers from income/expenses', () => {
-    const s = getSummary(SAMPLE_TRANSACTIONS, { start: '2026-05-01', end: TODAY }, 'all');
-    // income should not include transfer amounts
-    expect(s.income).toBeLessThan(9000);
+  it('includes opening balances and every transaction up to the end date', () => {
+    expect(summary.balance).toBe(1_000_000 - 200_000 + 5_000_000 + 4_499_950);
+  });
+  it('keeps transfers out of income and expenses but moves account balances', () => {
+    expect(getSummary(transactions, accounts, may, 'card').income).toBe(0);
+    expect(accountBalance(transactions, accounts, '2026-05-31', 'bank')).toBe(
+      1_000_000 + 10_000_000 - 150_050 - 200_000 - 50_000
+    );
+    expect(accountBalance(transactions, accounts, '2026-05-31', 'card')).toBe(
+      -200_000 - 300_000 + 200_000
+    );
+  });
+  it('reports a zero savings rate when there is no income', () => {
+    const range = { start: '2026-05-02', end: '2026-05-31' };
+    expect(getSummary(transactions, accounts, range, 'all').savings).toBe(0);
+  });
+});
+
+describe('balancesAt', () => {
+  it('returns balances in the order the dates were asked for', () => {
+    expect(
+      balancesAt(transactions, accounts, 'bank', ['2026-05-31', '2026-01-01', '2026-04-10'])
+    ).toEqual([10_599_950, 1_000_000, 6_000_000]);
+  });
+});
+
+describe('spendingByCategory', () => {
+  it('groups expenses by category, largest first, including uncategorized', () => {
+    expect(spendingByCategory(transactions, categories, may, 'all')).toEqual([
+      expect.objectContaining({ id: 'cat-dining', value: 300_000 }),
+      expect.objectContaining({ id: 'cat-groceries', value: 150_050 }),
+      expect.objectContaining({ id: 'uncategorized', name: 'Uncategorized', value: 50_000 }),
+    ]);
   });
 });
 
 describe('getCashFlow', () => {
-  it('returns weekly buckets by default', () => {
-    const buckets = getCashFlow(
-      SAMPLE_TRANSACTIONS,
-      { start: '2026-05-01', end: '2026-05-31' },
-      'all'
-    );
-    expect(buckets.length).toBeGreaterThan(0);
-    buckets.forEach(b => {
-      expect(b).toHaveProperty('income');
-      expect(b).toHaveProperty('expenses');
-    });
-  });
-  it('returns monthly buckets when monthly=true', () => {
-    const buckets = getCashFlow(
-      SAMPLE_TRANSACTIONS,
-      { start: '2026-03-01', end: '2026-05-31' },
-      'all',
-      true
-    );
-    expect(buckets.length).toBe(3);
+  it('groups by week by default and by month on request', () => {
+    const weekly = getCashFlow(transactions, may, 'all');
+    expect(weekly).toHaveLength(5);
+    expect(weekly[0]).toMatchObject({ income: 5_000_000, expenses: 150_050 });
+    const range = { start: '2026-04-01', end: '2026-05-31' };
+    const monthly = getCashFlow(transactions, range, 'all', true);
+    expect(monthly.map(m => m.income)).toEqual([5_000_000, 5_000_000]);
   });
 });
 
-describe('accountBalance', () => {
-  it('returns correct opening balance for checking', () => {
-    const bal = accountBalance(SAMPLE_TRANSACTIONS, '2026-05-31', 'checking');
-    expect(bal).toBe(12435.4);
+describe('makeTransfer', () => {
+  it('creates two linked legs that cancel out', () => {
+    expect(transferOut.transferId).toBe(transferIn.transferId);
+    expect(transferOut.amount + transferIn.amount).toBe(0);
+    expect(transferOut.accountId).toBe('bank');
+    expect(transferIn.accountId).toBe('card');
   });
 });
 
-describe('exportCSV', () => {
-  it('neutralizes formula injection without throwing', () => {
-    const malicious = [
-      {
-        id: '1',
-        date: '2026-05-01',
-        name: '=SUM(A1)',
-        description: '',
-        amount: 10,
-        category: 'Test',
-        account: 'checking' as const,
-        kind: 'expense' as const,
-        logo: 'x',
-        status: 'Completed' as const,
-      },
-    ];
-    expect(() => exportCSV(malicious as any, 'test.csv')).not.toThrow();
-  });
-});
+describe('CSV export and import', () => {
+  const context = { accounts, categories, existing: [] as Transaction[] };
 
-describe('OPENING_BALANCES', () => {
-  it('derives from sample transactions', () => {
-    expect(OPENING_BALANCES.checking).toBeDefined();
-    expect(OPENING_BALANCES.savings).toBeDefined();
-    expect(OPENING_BALANCES.credit).toBeDefined();
+  it('round-trips every kind of transaction through its own export', () => {
+    const csv = transactionsToCSV(transactions, accounts, categories, 'BDT');
+    const result = parseTransactionsCSV(csv, context);
+    expect(result.errors).toEqual([]);
+    const strip = (t: Transaction) => [t.date, t.name, t.amount, t.kind, t.accountId, t.categoryId];
+    expect(result.transactions.map(strip)).toEqual(transactions.map(strip));
   });
-});
-
-describe('parseTransactionsCSV', () => {
-  it('parses a valid exported-style row', () => {
+  it('skips rows that are already recorded, so importing twice is safe', () => {
+    const csv = transactionsToCSV(transactions, accounts, categories, 'BDT');
+    const result = parseTransactionsCSV(csv, { ...context, existing: transactions });
+    expect(result.transactions).toHaveLength(0);
+    expect(result.duplicates).toBe(transactions.length);
+  });
+  it('neutralises formulas on export and restores the text on import', () => {
+    const risky = tx({ id: 'x', date: '2026-05-05', amount: -100, name: '=SUM(A1)', note: '@cmd' });
+    const csv = transactionsToCSV([risky], accounts, categories, 'USD');
+    expect(csv).toContain(`"'=SUM(A1)"`);
+    expect(csv).toContain(`"'@cmd"`);
+    const [imported] = parseTransactionsCSV(csv, context).transactions;
+    expect(imported).toMatchObject({ name: '=SUM(A1)', note: '@cmd' });
+  });
+  it('accepts simple spreadsheets and infers the type from the sign', () => {
     const csv = [
-      'Date,Transaction,Category,Account,Type,Amount (USD),Status,Note',
-      '2026-05-02,Whole Foods Market,Groceries,credit,expense,125.50,Completed,',
-    ].join('\r\n');
-    const { transactions, errors } = parseTransactionsCSV(csv);
-    expect(errors).toEqual([]);
-    expect(transactions).toHaveLength(1);
-    expect(transactions[0]).toMatchObject({
-      date: '2026-05-02',
-      name: 'Whole Foods Market',
-      kind: 'expense',
-      amount: -125.5,
-    });
+      'Date,Description,Account,Amount,Category',
+      '2026-05-02,Rickshaw,city bank,-80,Transport',
+      '2026-05-03,Tuition,City Bank,"1,500.00",',
+    ].join('\n');
+    const result = parseTransactionsCSV(csv, context);
+    expect(result.errors).toEqual([]);
+    expect(result.transactions.map(t => [t.kind, t.amount, t.categoryId])).toEqual([
+      ['expense', -8000, 'cat-transport'],
+      ['income', 150000, null],
+    ]);
+    expect(result.uncategorized).toBe(1);
   });
-  it('skips rows with invalid dates or amounts', () => {
+  it('explains rows it cannot read', () => {
     const csv = [
-      'Date,Transaction,Category,Account,Type,Amount (USD),Status,Note',
-      '2026-13-45,Bad Merchant,Groceries,credit,expense,10,Completed,',
-      '2026-05-02,Good Merchant,Food & dining,credit,expense,5,Completed,',
-    ].join('\r\n');
-    const { transactions, errors } = parseTransactionsCSV(csv);
-    expect(transactions).toHaveLength(1);
-    expect(transactions[0]?.name).toBe('Good Merchant');
-    expect(errors).toHaveLength(1);
+      'Date,Name,Account,Amount',
+      '2026-02-30,Bad date,City Bank,10',
+      '2026-05-02,Unknown account,Pubali,10',
+      '2026-05-02,Zero,City Bank,0',
+    ].join('\n');
+    const result = parseTransactionsCSV(csv, context);
+    expect(result.transactions).toHaveLength(0);
+    expect(result.errors).toHaveLength(3);
+    expect(result.errors[1]).toContain('no account named "Pubali"');
+  });
+  it('requires the essential columns', () => {
+    expect(parseTransactionsCSV('Date,Name\n2026-05-01,x', context).errors[0]).toContain(
+      'missing: account, amount'
+    );
   });
 });
