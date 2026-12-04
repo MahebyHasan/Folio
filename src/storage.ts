@@ -1,6 +1,7 @@
 import {
   ACCOUNT_COLORS,
   ACCOUNT_TYPE_IDS,
+  ADDED_CATEGORY_IDS,
   CATEGORY_COLORS,
   DEFAULT_CATEGORIES,
   isValidDate,
@@ -413,3 +414,15 @@ export function parseBackup(text: string, current: AppData): BackupResult {
 }
 
 export const freshCategories = (): Category[] => DEFAULT_CATEGORIES.map(c => ({ ...c }));
+
+/**
+ * Adds categories that shipped after the user's workspace was created. Matches by id, so it is
+ * safe to run on every start: nothing is duplicated, and renamed categories are left untouched.
+ */
+export function withAddedCategories(categories: Category[]): Category[] {
+  const existing = new Set(categories.map(c => c.id));
+  const missing = DEFAULT_CATEGORIES.filter(
+    c => ADDED_CATEGORY_IDS.includes(c.id) && !existing.has(c.id)
+  );
+  return missing.length ? [...categories, ...missing.map(c => ({ ...c }))] : categories;
+}

@@ -7,7 +7,7 @@ A private personal finance tracker for Windows (and the browser), built with Rea
 - **Accounts:** add as many as you need: bank accounts, mobile banking (bKash, Nagad), cash, savings, and credit cards, each with a starting balance.
 - **Transactions:** record income, expenses, and transfers between your own accounts. Edit or delete any entry and add notes.
 - **Overview and reports:** balance, income, spending, and savings rate for any date range or account, with charts and comparison to the previous period.
-- **Budgets:** monthly limits per category, scaled to the selected dates. Categories can be added, renamed, recoloured, or deleted.
+- **Budgets:** monthly limits per category, scaled to the selected dates. Categories can be added, renamed, recoloured, or deleted — and a new category can be created right from the transaction form. Defaults include Productivity, Family Cost (Parents), Family Cost (Self), Given Loan, Donation, and Received Loan (income).
 - **Savings goals:** track progress towards a target.
 - **Currency:** Bangladeshi Taka (৳, lakh grouping) or US Dollar, chosen in Settings. Changing it changes the display only; amounts are not converted.
 - **Files:** export transactions as CSV and import CSV files (re-importing the same file skips rows that are already recorded). Back up everything to a JSON file and restore it from Settings.

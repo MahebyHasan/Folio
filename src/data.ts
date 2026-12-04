@@ -88,13 +88,32 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   category('health', 'Health', 'expense', 5),
   category('shopping', 'Shopping', 'expense', 6),
   category('family', 'Family & gifts', 'expense', 8),
+  category('family-parents', 'Family Cost (Parents)', 'expense', 9),
+  category('family-self', 'Family Cost (Self)', 'expense', 10),
+  category('productivity', 'Productivity', 'expense', 11),
   category('entertainment', 'Entertainment', 'expense', 9),
+  category('donation', 'Donation', 'expense', 7),
+  category('given-loan', 'Given Loan', 'expense', 5),
   category('other-expense', 'Other expenses', 'expense', 11),
   category('salary', 'Salary', 'income', 0),
   category('business', 'Business', 'income', 2),
   category('freelance', 'Freelance', 'income', 7),
   category('gifts-received', 'Gifts received', 'income', 8),
+  category('received-loan', 'Received Loan', 'income', 3),
   category('other-income', 'Other income', 'income', 11),
+];
+
+/**
+ * Categories introduced after the first release. Existing workspaces receive these once, by id,
+ * without affecting anything the user has already renamed or removed.
+ */
+export const ADDED_CATEGORY_IDS: readonly string[] = [
+  'cat-family-parents',
+  'cat-family-self',
+  'cat-productivity',
+  'cat-donation',
+  'cat-given-loan',
+  'cat-received-loan',
 ];
 
 export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;

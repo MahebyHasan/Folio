@@ -55,6 +55,22 @@ const transactions: Transaction[] = [
 ];
 const may = { start: '2026-05-01', end: '2026-05-31' };
 
+describe('default categories', () => {
+  it('includes the later categories with the right kind', () => {
+    const byName = new Map(DEFAULT_CATEGORIES.map(c => [c.name, c.kind]));
+    expect(byName.get('Productivity')).toBe('expense');
+    expect(byName.get('Family Cost (Parents)')).toBe('expense');
+    expect(byName.get('Family Cost (Self)')).toBe('expense');
+    expect(byName.get('Given Loan')).toBe('expense');
+    expect(byName.get('Donation')).toBe('expense');
+    expect(byName.get('Received Loan')).toBe('income');
+  });
+  it('uses unique ids', () => {
+    const ids = DEFAULT_CATEGORIES.map(c => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
 describe('dates', () => {
   it('validates real calendar dates only', () => {
     expect(isValidDate('2028-02-29')).toBe(true);

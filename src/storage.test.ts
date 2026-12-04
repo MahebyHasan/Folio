@@ -17,6 +17,7 @@ import {
   validateGoals,
   validateSettings,
   validateTransactions,
+  withAddedCategories,
   type AppData,
   type StorageIssue,
 } from './storage';
@@ -93,6 +94,26 @@ describe('validators', () => {
       value: { name: 'Rahim', theme: 'light', currency: 'BDT' },
       issues: 2,
     });
+  });
+});
+
+describe('withAddedCategories', () => {
+  it('adds every later category once, and only once', () => {
+    const base = freshCategories().filter(c => c.id !== 'cat-donation');
+    const once = withAddedCategories(base);
+    expect(once.map(c => c.id)).toContain('cat-donation');
+    expect(withAddedCategories(once)).toBe(once);
+  });
+  it('leaves an existing category untouched, including a renamed one', () => {
+    const renamed = freshCategories().map(c =>
+      c.id === 'cat-donation' ? { ...c, name: 'Charity' } : c
+    );
+    const result = withAddedCategories(renamed);
+    expect(result.find(c => c.id === 'cat-donation')?.name).toBe('Charity');
+  });
+  it('does nothing for a workspace that already has every category', () => {
+    const complete = freshCategories();
+    expect(withAddedCategories(complete)).toBe(complete);
   });
 });
 

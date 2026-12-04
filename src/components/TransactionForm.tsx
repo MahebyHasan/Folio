@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Check, Plus } from 'lucide-react';
 import {
+  CATEGORY_COLORS,
   isValidDate,
   makeTransfer,
   newId,
   todayISO,
+  type Category,
   type Transaction,
   type TransactionKind,
 } from '../data';
@@ -60,6 +62,9 @@ export function TransactionForm({
   );
   const [note, setNote] = useState(editing?.note ?? '');
   const [error, setError] = useState('');
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [categoryError, setCategoryError] = useState('');
 
   if (!accounts.length) {
     return (
@@ -79,7 +84,32 @@ export function TransactionForm({
   function changeKind(next: TransactionKind) {
     setKind(next);
     if (next !== 'transfer') setCategoryId(firstCategory(next));
+    setAddingCategory(false);
+    setNewCategoryName('');
+    setCategoryError('');
     setError('');
+  }
+
+  /** Creates a category of the current kind and selects it for this transaction. */
+  function createCategory() {
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return setCategoryError('Please give the category a name.');
+    const duplicate = categories.some(
+      c => c.kind === kind && c.name.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) return setCategoryError('A category with this name already exists.');
+    const created: Category = {
+      id: newId('cat'),
+      name: trimmed,
+      kind: kind === 'income' ? 'income' : 'expense',
+      color: CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length],
+      budget: 0,
+    };
+    workspace.saveCategory(created);
+    setCategoryId(created.id);
+    setNewCategoryName('');
+    setAddingCategory(false);
+    setCategoryError('');
   }
 
   function submit(event: FormEvent) {
@@ -234,9 +264,23 @@ export function TransactionForm({
       </div>
       {kind !== 'transfer' && (
         <>
-          <label className="field-label" htmlFor="tx-category">
-            Category
-          </label>
+          <div className="field-label-row">
+            <label className="field-label" htmlFor="tx-category">
+              Category
+            </label>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setAddingCategory(!addingCategory);
+                setCategoryError('');
+              }}
+              aria-expanded={addingCategory}
+            >
+              <Plus size={13} />
+              New
+            </button>
+          </div>
           <select
             id="tx-category"
             className="form-input"
@@ -252,6 +296,41 @@ export function TransactionForm({
               ))}
             <option value="">Uncategorized</option>
           </select>
+          {addingCategory && (
+            <div className="inline-category">
+              <input
+                id="tx-new-category"
+                className="form-input"
+                maxLength={40}
+                autoComplete="off"
+                aria-label="New category name"
+                placeholder="New category name"
+                value={newCategoryName}
+                onChange={e => {
+                  setNewCategoryName(e.target.value);
+                  setCategoryError('');
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    createCategory();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="button primary small-button"
+                onClick={createCategory}
+              >
+                Add
+              </button>
+            </div>
+          )}
+          {categoryError && (
+            <p className="form-error" role="alert">
+              {categoryError}
+            </p>
+          )}
         </>
       )}
       <label className="field-label" htmlFor="tx-note">

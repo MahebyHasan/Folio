@@ -250,6 +250,31 @@ test.describe('a brand-new workspace', () => {
     await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
     await expect(dialog(page).getByRole('alert')).toContainText('amount');
   });
+
+  test('a category can be created while recording a transaction', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add your first account' }).click();
+    await page.getByLabel('Account name').fill('Cash');
+    await dialog(page).getByRole('button', { name: 'Add account' }).click();
+
+    await page.locator('.setup-banner').getByRole('button', { name: 'Add transaction' }).click();
+    await page.getByLabel('Description').fill('New keyboard');
+    await page.getByLabel('Amount (৳)').fill('1200');
+    await dialog(page).getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByLabel('New category name').fill('Work tools');
+    await dialog(page).getByRole('button', { name: 'Add', exact: true }).click();
+
+    // The new category is selected and saved with the transaction.
+    await expect(dialog(page).getByLabel('Category', { exact: true })).toHaveValue(/^cat-/);
+    await expect(
+      dialog(page).getByLabel('Category', { exact: true }).locator('option:checked')
+    ).toHaveText('Work tools');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await navigate(page, 'Budgets');
+    await expect(page.locator('.budget-item').filter({ hasText: 'Work tools' })).toBeVisible();
+  });
 });
 
 test.describe('with recorded data', () => {

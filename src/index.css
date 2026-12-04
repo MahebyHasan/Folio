@@ -2288,6 +2288,24 @@ th.amount-cell button {
   margin: 18px 0 9px;
   color: var(--text);
 }
+.field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.field-label-row .field-label {
+  margin-bottom: 9px;
+}
+.inline-category {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.inline-category .form-input {
+  margin: 0;
+}
 textarea {
   width: 100%;
   border: 1px solid var(--border-strong);

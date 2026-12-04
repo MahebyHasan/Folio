@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   sortTransactions,
   type Account,
@@ -14,6 +15,7 @@ import {
   validateGoals,
   validateSettings,
   validateTransactions,
+  withAddedCategories,
   type AppData,
   type Settings,
 } from '../storage';
@@ -47,6 +49,12 @@ export function useWorkspace() {
     validateTransactions
   );
   const [goals, setGoals] = useStoredState<Goal[]>(STORAGE_KEYS.goals, [], validateGoals);
+
+  // Categories added in a later version appear once for existing workspaces. The helper returns
+  // the same array when nothing is missing, so this settles after a single pass.
+  useEffect(() => {
+    setCategories(current => withAddedCategories(current));
+  }, [setCategories]);
 
   return {
     settings,
