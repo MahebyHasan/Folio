@@ -29,6 +29,11 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "The Exceptional Technology",
+    "copyright": "Copyright © 2026 Maheby Hasan (The Exceptional Technology)",
+    "shortDescription": "A private, local-first personal finance tracker.",
+    "longDescription": "Folio brings your personal finances into focus with accounts, transactions, budgets and savings goals. Everything stays on your device.",
+    "category": "Finance",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

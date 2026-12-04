@@ -2636,6 +2636,31 @@ textarea {
   color: var(--text-secondary);
   line-height: 1.9;
 }
+.help-about {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+.help-about p + p {
+  margin-top: 6px;
+}
+.help-about .footer-divider {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 8px;
+}
+.help-about a {
+  color: var(--green);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--green) 35%, transparent);
+}
+.help-about a:hover {
+  color: var(--green-dark);
+}
+.help-about a:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
 .keyboard-tip {
   display: flex;
   align-items: center;

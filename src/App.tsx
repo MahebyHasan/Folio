@@ -772,6 +772,8 @@ export default function App() {
                 <span>
                   <ShieldCheck size={13} />
                   Saved on this device only
+                  <span className="footer-divider" />
+                  By The Exceptional Technology
                 </span>
                 <span>
                   <i />

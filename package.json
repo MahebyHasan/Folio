@@ -4,6 +4,18 @@
   "version": "1.0.0",
   "type": "module",
   "description": "A personal finance workspace built with React, TypeScript, Vite, Recharts, Motion, and Tauri.",
+  "author": {
+    "name": "Maheby Hasan",
+    "email": "info@theexceptional.xyz",
+    "url": "https://theexceptional.xyz"
+  },
+  "contributors": [
+    {
+      "name": "The Exceptional Technology",
+      "email": "info@theexceptional.xyz",
+      "url": "https://theexceptional.xyz"
+    }
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

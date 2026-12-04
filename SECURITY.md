@@ -20,6 +20,9 @@ Include:
 
 You can expect an acknowledgement, and credit in the fix notes if you would like it.
 
+If you cannot use GitHub advisories, email **info@theexceptional.xyz** (The Exceptional Technology)
+with the same details instead.
+
 ## Supported versions
 
 The latest release on the default branch is supported with security fixes.

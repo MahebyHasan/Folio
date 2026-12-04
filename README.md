@@ -54,6 +54,16 @@ Folio is local-first: it has no server and sends no financial data anywhere. To 
 vulnerability, please use GitHub's private security advisories rather than a public issue. See
 [SECURITY.md](SECURITY.md).
 
+## About
+
+Folio is built and maintained by **Maheby Hasan** at
+[The Exceptional Technology](https://theexceptional.xyz).
+
+- **Developer:** Maheby Hasan
+- **Company:** The Exceptional Technology — [info@theexceptional.xyz](mailto:info@theexceptional.xyz)
+- **Website:** [theexceptional.xyz](https://theexceptional.xyz)
+- **Issues & feature requests:** [GitHub Issues](https://github.com/MahebyHasan/Folio/issues)
+
 ## License
 
-[MIT](LICENSE) © Maheby Hasan
+[MIT](LICENSE) © 2026 Maheby Hasan (The Exceptional Technology)

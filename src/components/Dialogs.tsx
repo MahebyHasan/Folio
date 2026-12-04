@@ -474,6 +474,24 @@ function HelpContent() {
           <p>{description}</p>
         </section>
       ))}
+      <section className="help-about">
+        <h3>About Folio</h3>
+        <p>
+          Version 1.0.0. Built by Maheby Hasan at{' '}
+          <a href="https://theexceptional.xyz" target="_blank" rel="noreferrer">
+            The Exceptional Technology
+          </a>
+          .
+        </p>
+        <p>
+          Questions or feedback:{' '}
+          <a href="mailto:info@theexceptional.xyz">info@theexceptional.xyz</a>
+          <span className="footer-divider" />
+          <a href="https://github.com/MahebyHasan/Folio" target="_blank" rel="noreferrer">
+            View the source on GitHub
+          </a>
+        </p>
+      </section>
       <div className="keyboard-tip">
         <Command size={15} />
         <kbd>Ctrl</kbd>
