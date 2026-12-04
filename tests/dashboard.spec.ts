@@ -632,13 +632,15 @@ test.describe('with recorded data', () => {
 
     // Stub print, then capture the report exactly as it exists at print time.
     await page.evaluate(() => {
-      const w = window as unknown as { __report?: string; __printed: number };
+      const w = window as unknown as { __report?: string; __printed: number; __svgs: number };
       w.__printed = 0;
       w.__report = '';
+      w.__svgs = 0;
       window.print = () => {
         w.__printed += 1;
         const el = document.querySelector('.print-report');
         w.__report = el ? (el as HTMLElement).innerText.replace(/\s+/g, ' ') : '';
+        w.__svgs = el ? el.querySelectorAll('.print-chart svg').length : 0;
       };
     });
 
@@ -655,8 +657,17 @@ test.describe('with recorded data', () => {
     expect(report).toContain('Shwapno groceries');
     expect(report).toContain('All accounts');
 
+    // Charts are drawn, not merely present: all three produce an <svg>.
+    expect(
+      await page.evaluate(() => (window as unknown as { __svgs: number }).__svgs)
+    ).toBeGreaterThanOrEqual(3);
+    expect(report).toContain('Balance over time');
+    expect(report).toContain('Cash flow');
+    expect(report).toContain('Where the money went');
+
     // Nothing is left behind once printing finishes.
     await expect(page.locator('.print-report')).toHaveCount(0);
+    await expect(page.locator('.print-chart')).toHaveCount(0);
   });
 
   test('the PDF button asks the browser to print', async ({ page }) => {
@@ -673,6 +684,38 @@ test.describe('with recorded data', () => {
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { __printed: number }).__printed))
       .toBe(1);
+  });
+
+  test('the print report shows empty-state copy when there is nothing to chart', async ({
+    page,
+  }) => {
+    // Clear the seeded data so no chart has anything to draw.
+    await page.evaluate(() => {
+      localStorage.setItem('folio-transactions-v3', '[]');
+    });
+    await page.reload();
+    await expect(page.locator('.kpi-card').first()).toBeVisible();
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __report?: string; __printed: number };
+      w.__report = '';
+      w.__printed = 0;
+      window.print = () => {
+        w.__printed += 1;
+        const el = document.querySelector('.print-report');
+        w.__report = el ? (el as HTMLElement).innerText.replace(/\s+/g, ' ') : '';
+      };
+    });
+    await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __printed: number }).__printed))
+      .toBe(1);
+
+    const report = await page.evaluate(() => (window as unknown as { __report: string }).__report);
+    // Charts fall back to copy instead of drawing an empty axis.
+    expect(report).toContain('No income or spending in this period.');
+    expect(report).toContain('No spending in this period.');
+    expect(report).toContain('No transactions in this period.');
   });
 
   test('currency, theme and name are saved', async ({ page }) => {

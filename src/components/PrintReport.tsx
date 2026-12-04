@@ -10,6 +10,7 @@ import {
   type Transaction,
 } from '../data';
 import { useMoney } from '../hooks/useMoney';
+import { PrintBalanceChart, PrintCashFlowChart, PrintSpendingChart } from './PrintCharts';
 
 type Props = {
   accounts: Account[];
@@ -23,8 +24,9 @@ type Props = {
 };
 
 /**
- * The printable summary. It is rendered all the time but hidden on screen, so every figure stays
- * in step with the filters — printing simply reveals it. See the `@media print` rules in index.css.
+ * The printable summary. App.tsx mounts it only while a print is in progress, so it never competes
+ * with the app for selectors, screen readers or layout. The `@media print` rules in index.css give
+ * it its paper styling.
  */
 export function PrintReport({
   accounts,
@@ -76,6 +78,20 @@ export function PrintReport({
           <dd>{summary.savings.toFixed(1)}%</dd>
         </div>
       </dl>
+
+      <PrintBalanceChart
+        transactions={transactions}
+        accounts={accounts}
+        range={range}
+        account={account}
+      />
+      <PrintCashFlowChart transactions={transactions} range={range} account={account} />
+      <PrintSpendingChart
+        transactions={transactions}
+        categories={categories}
+        range={range}
+        account={account}
+      />
 
       {spending.length > 0 && (
         <>

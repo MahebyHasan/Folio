@@ -11,7 +11,7 @@ A private personal finance tracker for Windows (and the browser), built with Rea
 - **Savings / DPS:** record deposits into a savings or DPS scheme with a weekly, monthly, quarterly, yearly or one-off frequency. The money leaves the chosen account, but is never counted as income or spending.
 - **Category pages:** dedicated views for Donation, Given Loan and Received Loan with their own totals, monthly trend and transaction list. Adding an entry there opens the form with that category's type already selected, so a category always counts towards the right total: donations and loans you give are spending, loans you receive are income.
 - **Currency:** Bangladeshi Taka (৳, lakh grouping) or US Dollar, chosen in Settings. Changing it changes the display only; amounts are not converted.
-- **Files:** export transactions as CSV, print or save the current summary as a PDF, and import CSV files (re-importing the same file skips rows that are already recorded). Back up everything to a JSON file and restore it from Settings.
+- **Files:** export transactions as CSV, print or save the current summary as a PDF (with the balance, cash-flow and spending charts), and import CSV files (re-importing the same file skips rows that are already recorded). Back up everything to a JSON file and restore it from Settings.
 
 Everything is stored on the device only (browser local storage, or the app's WebView data on Windows). Nothing is sent to a server. Back up regularly.
 
