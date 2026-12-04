@@ -452,55 +452,6 @@ body,
   border-radius: 6px;
   flex-shrink: 0;
 }
-.bank-checking {
-  background: #edf3fa;
-  color: #2974b5;
-}
-.bank-savings {
-  background: #f0edf7;
-  color: #776095;
-}
-.bank-credit {
-  background: #eef2f0;
-  color: #47725f;
-}
-.chase-mark {
-  width: 13px;
-  height: 13px;
-  border: 4px solid #2b6eac;
-  clip-path: polygon(
-    26% 0,
-    74% 0,
-    100% 26%,
-    100% 74%,
-    74% 100%,
-    26% 100%,
-    0 74%,
-    0 26%
-  );
-}
-.ally-mark {
-  font-size: 26px;
-  line-height: 1;
-  font-weight: 750;
-  font-family: Georgia, serif;
-  margin-top: -3px;
-}
-.amex-mark {
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.5px;
-  border: 1px solid currentColor;
-  padding: 2px;
-}
-.sidebar-account .account-dots {
-  margin-left: auto;
-  color: var(--text-faint);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.4px;
-}
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 23px;
@@ -1394,119 +1345,6 @@ tbody tr:last-child td {
 .merchant-icon.small {
   width: 25px;
   height: 25px;
-}
-.merchant-wholefoods,
-.merchant-spotify {
-  background: #eaf4e9;
-  color: #397148;
-  border-color: #e1eade;
-}
-.merchant-paypal {
-  background: #edf2fc;
-  color: #2b5a99;
-  border-color: #e6ecf8;
-}
-.merchant-apple,
-.merchant-linear,
-.merchant-uber,
-.merchant-netflix,
-.merchant-figma {
-  background: var(--surface);
-}
-.merchant-apple {
-  color: var(--text);
-}
-.merchant-bank {
-  background: #f3eef8;
-  color: #9477ad;
-  border-color: #eae2f2;
-}
-.merchant-sale {
-  background: #eef5eb;
-  color: #789469;
-  border-color: #e6eddc;
-}
-.merchant-amazon {
-  background: #fcf6eb;
-  border-color: #f2eadb;
-}
-.amazon-letter {
-  font-size: 25px;
-  font-family: Georgia, serif;
-  color: #443c32;
-  position: relative;
-  line-height: 1;
-  padding-bottom: 4px;
-}
-.amazon-letter::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 3px;
-  width: 16px;
-  height: 6px;
-  border-bottom: 2px solid #e3a23d;
-  border-radius: 50%;
-  transform: rotate(-10deg);
-}
-.uniqlo-letter {
-  background: #c74c4e;
-  color: white;
-  font-size: 6px;
-  font-weight: 750;
-  line-height: 1.2;
-  padding: 4px;
-}
-.uber-letter {
-  color: var(--text);
-  font-size: 11px;
-  letter-spacing: -0.5px;
-  font-weight: 600;
-}
-.netflix-letter {
-  color: #c84d4d;
-  font-size: 19px;
-  font-family: Arial, sans-serif;
-}
-.paypal-letter {
-  font-size: 21px;
-  font-weight: 750;
-  font-style: italic;
-}
-.linear-mark {
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: repeating-linear-gradient(
-    45deg,
-    #535467 0px 2px,
-    transparent 2px 3px
-  );
-}
-.figma-mark {
-  width: 12px;
-  display: grid;
-  grid-template-columns: 6px 6px;
-  grid-auto-rows: 6px;
-}
-.figma-mark i {
-  border-radius: 3px 0 0 3px;
-  background: #ec7d70;
-}
-.figma-mark i:nth-child(2) {
-  background: #f29c91;
-  border-radius: 0 3px 3px 0;
-}
-.figma-mark i:nth-child(3) {
-  background: #a591d6;
-}
-.figma-mark i:nth-child(4) {
-  background: #7fbad7;
-  border-radius: 50%;
-}
-.figma-mark i:nth-child(5) {
-  background: #84b99f;
-  border-radius: 3px 0 3px 3px;
 }
 .category-tag {
   display: inline-flex;
@@ -2884,32 +2722,10 @@ textarea {
   background: #332c3d;
   color: #b8a5cd;
 }
-:root[data-theme="dark"] .bank-checking {
-  background: #263846;
-  color: #87b4dc;
-}
-:root[data-theme="dark"] .bank-savings,
-:root[data-theme="dark"] .merchant-bank,
 :root[data-theme="dark"] .goal-color-1 .goal-icon {
   background: #332d3d;
   color: #b4a1ca;
   border-color: #3c3548;
-}
-:root[data-theme="dark"] .bank-credit {
-  background: #293b30;
-  color: #8caf99;
-}
-:root[data-theme="dark"] .merchant-sale,
-:root[data-theme="dark"] .merchant-wholefoods,
-:root[data-theme="dark"] .merchant-spotify {
-  background: #293c2d;
-  border-color: #344a37;
-  color: #a1bc8e;
-}
-:root[data-theme="dark"] .merchant-paypal {
-  background: #263547;
-  border-color: #344559;
-  color: #8eaedc;
 }
 :root[data-theme="dark"] .goal-color-2 .goal-icon {
   background: #3c3829;

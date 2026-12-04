@@ -29,7 +29,6 @@
     "motion": "^14.9.1",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "react-is": "^19.3.1",
     "recharts": "^3.10.1"
   },
   "devDependencies": {
@@ -40,7 +39,6 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "5.1.1",
-    "@vitest/ui": "^5.1.0",
     "eslint": "^9.39.5",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react": "^7.37.5",
