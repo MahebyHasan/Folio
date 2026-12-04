@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   Leaf,
   Menu,
+  Monitor,
   Moon,
   PhoneIncoming,
   PiggyBank,
@@ -49,10 +50,13 @@ import {
 } from './data';
 import {
   MAX_BACKUP_BYTES,
+  THEMES,
   parseBackup,
+  resolveTheme,
   serializeBackup,
   subscribeStorageIssues,
   type StorageIssue,
+  type Theme,
 } from './storage';
 import { useWorkspace } from './hooks/useWorkspace';
 import { CurrencyContext } from './hooks/useMoney';
@@ -79,6 +83,11 @@ const STORAGE_ISSUE_MESSAGES: Record<StorageIssue['kind'], string> = {
     'Your latest changes could not be saved. Download a backup from Settings to keep them safe.',
   'demo-removed': 'The sample data has been removed. Start by adding your own accounts.',
 };
+
+/** The appearance control cycles Light → Dark → System → Light. */
+const NEXT_THEME: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' };
+const nextTheme = (theme: Theme) => NEXT_THEME[theme];
+const themeLabel = (theme: Theme) => THEMES.find(t => t.id === theme)?.label ?? 'Light';
 
 const NAV_ITEMS: { name: Page; icon: typeof LayoutDashboard }[] = [
   { name: 'Overview', icon: LayoutDashboard },
@@ -179,11 +188,20 @@ export default function App() {
     draftRange.start <= draftRange.end;
 
   useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.style.colorScheme = settings.theme;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', settings.theme === 'dark' ? '#141a18' : '#287957');
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const effective = resolveTheme(settings.theme, media.matches);
+      document.documentElement.dataset.theme = effective;
+      document.documentElement.style.colorScheme = effective;
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', effective === 'dark' ? '#141a18' : '#287957');
+    };
+    apply();
+    // Only System follows the operating system; an explicit choice must never be overridden.
+    if (settings.theme !== 'system') return;
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
   }, [settings.theme]);
   useEffect(() => {
     const before = () => setPrinting(true);
@@ -559,18 +577,16 @@ export default function App() {
                 <span className="topbar-divider" />
                 <button
                   className="icon-button theme-button"
-                  aria-label={`Switch to ${settings.theme === 'light' ? 'dark' : 'light'} mode`}
-                  title={`Switch to ${settings.theme === 'light' ? 'dark' : 'light'} mode`}
-                  onClick={() =>
-                    workspace.updateSettings({
-                      theme: settings.theme === 'light' ? 'dark' : 'light',
-                    })
-                  }
+                  aria-label={`Appearance: ${themeLabel(settings.theme)}. Switch to ${themeLabel(nextTheme(settings.theme))}`}
+                  title={`Appearance: ${themeLabel(settings.theme)} — switch to ${themeLabel(nextTheme(settings.theme))}`}
+                  onClick={() => workspace.updateSettings({ theme: nextTheme(settings.theme) })}
                 >
                   {settings.theme === 'light' ? (
+                    <Sun size={18} strokeWidth={1.7} />
+                  ) : settings.theme === 'dark' ? (
                     <Moon size={18} strokeWidth={1.7} />
                   ) : (
-                    <Sun size={18} strokeWidth={1.7} />
+                    <Monitor size={18} strokeWidth={1.7} />
                   )}
                 </button>
                 <button

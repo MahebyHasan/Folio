@@ -2508,6 +2508,15 @@ textarea {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+/* Appearance has three choices; currency keeps the two-column base. */
+.theme-options-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 420px) {
+  .theme-options-three {
+    grid-template-columns: 1fr;
+  }
+}
 .theme-options button {
   border: 1px solid var(--border-strong);
   border-radius: 7px;

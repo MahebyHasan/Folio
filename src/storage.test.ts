@@ -9,6 +9,7 @@ import {
   parseBackup,
   readStored,
   removeLegacyDemoData,
+  resolveTheme,
   serializeBackup,
   serializeRawStorage,
   subscribeStorageIssues,
@@ -92,6 +93,23 @@ describe('validators', () => {
       value: { name: 'Rahim', theme: 'light', currency: 'BDT' },
       issues: 2,
     });
+  });
+  it('accepts the system theme', () => {
+    // Only theme is supplied, so name and currency still fall back (2 issues); the theme must not.
+    const result = validateSettings({ theme: 'system' });
+    expect(result?.value.theme).toBe('system');
+    expect(result?.issues).toBe(2);
+  });
+});
+
+describe('resolveTheme', () => {
+  it('follows the operating system in system mode', () => {
+    expect(resolveTheme('system', true)).toBe('dark');
+    expect(resolveTheme('system', false)).toBe('light');
+  });
+  it('lets an explicit choice win over the operating system', () => {
+    expect(resolveTheme('light', true)).toBe('light');
+    expect(resolveTheme('dark', false)).toBe('dark');
   });
 });
 

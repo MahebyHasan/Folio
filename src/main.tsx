@@ -9,17 +9,21 @@ import {
   STORAGE_KEYS,
   readStored,
   removeLegacyDemoData,
+  resolveTheme,
   validateSettings,
 } from './storage';
 
 // Clear the old demo's sample data before anything reads storage.
 removeLegacyDemoData();
-// Apply the saved theme before the first paint, so dark mode does not flash light.
-document.documentElement.dataset.theme = readStored(
-  STORAGE_KEYS.settings,
-  DEFAULT_SETTINGS,
-  validateSettings
-).theme;
+// Apply the saved theme before the first paint, so neither dark mode nor a system-dark preference
+// flashes light. "system" is resolved here as well, for the same reason.
+const savedSettings = readStored(STORAGE_KEYS.settings, DEFAULT_SETTINGS, validateSettings);
+const effectiveTheme = resolveTheme(
+  savedSettings.theme,
+  window.matchMedia('(prefers-color-scheme: dark)').matches
+);
+document.documentElement.dataset.theme = effectiveTheme;
+document.documentElement.style.colorScheme = effectiveTheme;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

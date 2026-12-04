@@ -47,7 +47,26 @@ export const RECOVERY_PREFIX = 'folio-recovery:';
 export const BACKUP_SCHEMA = 3;
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
-export type Theme = 'light' | 'dark';
+/**
+ * The user's appearance preference. "system" is stored as-is and resolved to a concrete theme at
+ * render time, so the choice survives an OS change and restores correctly from a backup.
+ */
+export type Theme = 'light' | 'dark' | 'system';
+/** What is actually painted: the preference, with "system" following the operating system. */
+export type ResolvedTheme = 'light' | 'dark';
+
+export const THEMES: { id: Theme; label: string }[] = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'System' },
+];
+
+/** Turns a preference into the theme to paint. An explicit light/dark always wins. */
+export function resolveTheme(preference: Theme, prefersDark: boolean): ResolvedTheme {
+  if (preference === 'system') return prefersDark ? 'dark' : 'light';
+  return preference;
+}
+
 export type Settings = { name: string; theme: Theme; currency: CurrencyCode };
 export const DEFAULT_SETTINGS: Settings = { name: '', theme: 'light', currency: 'BDT' };
 
@@ -194,7 +213,11 @@ export const validateSettings: Validator<Settings> = value => {
         .slice(0, 40),
       ''
     ),
-    theme: pick(value.theme === 'light' || value.theme === 'dark', value.theme as Theme, 'light'),
+    theme: pick(
+      value.theme === 'light' || value.theme === 'dark' || value.theme === 'system',
+      value.theme as Theme,
+      'light'
+    ),
     currency: pick(isCurrency(value.currency), value.currency as CurrencyCode, 'BDT'),
   };
   return { value: settings, issues };

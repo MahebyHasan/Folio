@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Command,
   Download,
+  Monitor,
   Moon,
   Search,
   Sun,
@@ -22,6 +23,7 @@ import {
   type DateRange,
 } from '../data';
 import { CURRENCIES, CURRENCY_CODES } from '../money';
+import { THEMES } from '../storage';
 import { useMoney } from '../hooks/useMoney';
 import type { Workspace } from '../hooks/useWorkspace';
 import { Dialog, Logo } from './UI';
@@ -383,21 +385,28 @@ function SettingsDialog({
       <div className="field-label" id="theme-label">
         Appearance
       </div>
-      <div className="theme-options" role="group" aria-labelledby="theme-label">
-        {(['light', 'dark'] as const).map(theme => (
+      <div className="theme-options theme-options-three" role="group" aria-labelledby="theme-label">
+        {THEMES.map(({ id, label }) => (
           <button
-            key={theme}
+            key={id}
             type="button"
-            aria-pressed={settings.theme === theme}
-            onClick={() => workspace.updateSettings({ theme })}
-            className={settings.theme === theme ? 'chosen-theme' : ''}
+            aria-pressed={settings.theme === id}
+            onClick={() => workspace.updateSettings({ theme: id })}
+            className={settings.theme === id ? 'chosen-theme' : ''}
           >
-            {theme === 'light' ? <Sun size={20} /> : <Moon size={20} />}
-            <span>{theme === 'light' ? 'Light' : 'Dark'}</span>
-            {settings.theme === theme && <Check size={15} />}
+            {id === 'light' ? (
+              <Sun size={20} />
+            ) : id === 'dark' ? (
+              <Moon size={20} />
+            ) : (
+              <Monitor size={20} />
+            )}
+            <span>{label}</span>
+            {settings.theme === id && <Check size={15} />}
           </button>
         ))}
       </div>
+      <p className="form-footnote">System follows your device&apos;s light or dark setting.</p>
       <div className="field-label" id="currency-label">
         Currency
       </div>

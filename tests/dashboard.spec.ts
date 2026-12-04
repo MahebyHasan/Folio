@@ -718,6 +718,41 @@ test.describe('with recorded data', () => {
     expect(report).toContain('No transactions in this period.');
   });
 
+  test('system mode follows the operating system', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await dialog(page).getByRole('button', { name: 'System' }).click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    // An explicit Light choice must beat the dark operating system.
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await dialog(page).getByRole('button', { name: 'Light', exact: true }).click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+    // Returning to System picks the operating system's dark setting up again.
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await dialog(page).getByRole('button', { name: 'System' }).click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('the header button cycles light, dark and system', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    const toggle = page.getByRole('button', { name: /^Appearance:/ });
+    const html = page.locator('html');
+
+    // Starts on Light.
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await toggle.click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await toggle.click(); // system, resolving to light on this machine
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await toggle.click(); // back to light again
+    await expect(html).toHaveAttribute('data-theme', 'light');
+  });
+
   test('currency, theme and name are saved', async ({ page }) => {
     await page.getByRole('button', { name: 'Open settings' }).click();
     await page.getByLabel('Your name').fill('Karim Uddin');
