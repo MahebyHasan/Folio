@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Folio - a private personal finance tracker"
 authors = ["Maheby Hasan"]
 license = "MIT"
-repository = "https://github.com/mahebyhasan/folio"
+repository = "https://github.com/MahebyHasan/Folio"
 edition = "2024"
 rust-version = "1.90"
 

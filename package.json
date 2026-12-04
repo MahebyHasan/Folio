@@ -7,11 +7,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mahebyhasan/folio.git"
+    "url": "git+https://github.com/MahebyHasan/Folio.git"
   },
-  "homepage": "https://github.com/mahebyhasan/folio#readme",
+  "homepage": "https://github.com/MahebyHasan/Folio#readme",
   "bugs": {
-    "url": "https://github.com/mahebyhasan/folio/issues"
+    "url": "https://github.com/MahebyHasan/Folio/issues"
   },
   "scripts": {
     "dev": "vite",
