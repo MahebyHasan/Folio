@@ -32,6 +32,7 @@ import {
   getCashFlow,
   previousRange,
   spendingByCategory,
+  spendingTrendByCategory,
   type Account,
   type Category,
   type DateRange,
@@ -377,6 +378,122 @@ export function SpendingChart({
         ))}
         {!count && <p className="legend-empty">No spending recorded in this period.</p>}
       </div>
+    </section>
+  );
+}
+
+export function SpendingTrendChart({
+  transactions,
+  categories,
+  range,
+  account,
+}: Omit<ChartProps, 'accounts'> & { categories: Category[] }) {
+  const { compact, format } = useMoney();
+  const trend = useMemo(
+    () => spendingTrendByCategory(transactions, categories, range, account),
+    [transactions, categories, range, account]
+  );
+  // Which series the user has switched off; empty means everything is shown.
+  const [hidden, setHidden] = useState<string[]>([]);
+  const visible = trend.series.filter(series => !hidden.includes(series.id));
+  const toggle = (id: string) =>
+    setHidden(current => (current.includes(id) ? current.filter(x => x !== id) : [...current, id]));
+
+  // One row per bucket, with a key for each series so Recharts can read them.
+  const data = trend.buckets.map((bucket, index) => {
+    const row: Record<string, string | number> = {
+      label: bucket.label,
+      fullLabel: bucket.fullLabel,
+    };
+    for (const series of trend.series) row[series.id] = series.values[index] ?? 0;
+    return row;
+  });
+  const singlePoint = data.length === 1;
+
+  return (
+    <section className="panel spending-trend-panel" aria-label="Spending over time chart">
+      <div className="panel-heading">
+        <div>
+          <h2>Spending over time</h2>
+          <p>How each category moved through this period.</p>
+        </div>
+        <span
+          className="heading-info"
+          title="One line per category. Use the legend to hide a line."
+        >
+          <CircleHelp size={15} />
+        </span>
+      </div>
+
+      {trend.series.length ? (
+        <>
+          <div className="spending-trend-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={data} margin={{ top: 10, right: 7, left: -9, bottom: 0 }}>
+                <CartesianGrid stroke="var(--chart-grid)" vertical={false} strokeDasharray="3 4" />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: 'var(--text-faint)' }}
+                  axisLine={false}
+                  tickLine={false}
+                  minTickGap={28}
+                  tickMargin={10}
+                />
+                <YAxis
+                  tickFormatter={compact}
+                  tick={{ fontSize: 11, fill: 'var(--text-faint)' }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={60}
+                  tickCount={4}
+                />
+                <Tooltip
+                  content={<ChartTooltip />}
+                  cursor={{ stroke: 'var(--text-faint)', strokeDasharray: '4 4', strokeWidth: 1 }}
+                />
+                {visible.map(series => (
+                  <Line
+                    key={series.id}
+                    type="monotone"
+                    dataKey={series.id}
+                    name={series.name}
+                    stroke={series.color}
+                    strokeWidth={1.8}
+                    dot={singlePoint ? { r: 3.5 } : false}
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface)' }}
+                    isAnimationActive={false}
+                    connectNulls={false}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="spending-trend-legend">
+            {trend.series.map(series => {
+              const on = !hidden.includes(series.id);
+              return (
+                <button
+                  key={series.id}
+                  aria-pressed={on}
+                  onClick={() => toggle(series.id)}
+                  title={`${series.name}: ${format(series.total)}. Click to ${
+                    on ? 'hide' : 'show'
+                  } this line.`}
+                >
+                  <i style={{ background: series.color }} />
+                  <span>{series.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="table-empty">
+          <CircleHelp size={25} />
+          <strong>No spending recorded in this period</strong>
+          <p>Add an expense, or choose a wider date range to see the trend.</p>
+        </div>
+      )}
     </section>
   );
 }

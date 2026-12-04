@@ -13,7 +13,13 @@ import {
   Wallet,
 } from 'lucide-react';
 import { getBalanceSeries, getCashFlow } from '../data';
-import { BalanceChart, CashFlowChart, Sparkline, SpendingChart } from '../components/Charts';
+import {
+  BalanceChart,
+  CashFlowChart,
+  Sparkline,
+  SpendingChart,
+  SpendingTrendChart,
+} from '../components/Charts';
 import { TransactionsTable } from '../components/Transactions';
 import { METRIC_LABELS } from '../components/metrics';
 import { useMoney } from '../hooks/useMoney';
@@ -191,6 +197,12 @@ export function OverviewPage(props: PageProps & { onDownload: () => void; onImpo
           onCategory={props.selectCategory}
         />
       </div>
+      <SpendingTrendChart
+        transactions={transactions}
+        categories={categories}
+        range={range}
+        account={account}
+      />
       <div className="secondary-grid">
         <CashFlowChart transactions={transactions} range={range} account={account} />
         <TransactionsTable

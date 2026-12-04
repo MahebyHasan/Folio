@@ -1156,6 +1156,46 @@ h1 {
   grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.86fr);
   gap: 20px;
 }
+.spending-trend-panel {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 22px;
+}
+.spending-trend-chart {
+  height: 210px;
+  margin-top: 6px;
+}
+.spending-trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+}
+.spending-trend-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.spending-trend-legend button:hover {
+  color: var(--text);
+}
+.spending-trend-legend button[aria-pressed='false'] {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+.spending-trend-legend i {
+  width: 14px;
+  height: 2.5px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+@media (max-width: 768px) {
+  .spending-trend-chart {
+    height: 170px;
+  }
+}
 .cashflow-panel {
   display: flex;
   flex-direction: column;

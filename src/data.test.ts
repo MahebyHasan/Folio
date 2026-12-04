@@ -15,6 +15,7 @@ import {
   previousRange,
   savingsSummary,
   spendingByCategory,
+  spendingTrendByCategory,
   transactionsToCSV,
   type Account,
   type Transaction,
@@ -327,6 +328,82 @@ describe('categorySummary', () => {
     expect(summary.count).toBe(2);
     expect(summary.series.map(point => point.amount)).toEqual([100_000, 250_000]);
     expect(summary.isIncome).toBe(false);
+  });
+});
+
+describe('spendingTrendByCategory', () => {
+  it('buckets spending into one line per category', () => {
+    const trend = spendingTrendByCategory(transactions, categories, may, 'all');
+    // May 2026 is 31 days, which buckets into 5 weeks.
+    expect(trend.buckets).toHaveLength(5);
+    expect(trend.series.map(s => s.name)).toEqual(
+      expect.arrayContaining(['Groceries', 'Dining out'])
+    );
+    // Every line is as long as the bucket list, zero-filled.
+    for (const series of trend.series) {
+      expect(series.values).toHaveLength(trend.buckets.length);
+    }
+  });
+
+  it('agrees with spendingByCategory on what counts as spending', () => {
+    const trend = spendingTrendByCategory(transactions, categories, may, 'all');
+    const flat = spendingByCategory(transactions, categories, may, 'all');
+    const trendTotal = trend.series.reduce((sum, series) => sum + series.total, 0);
+    const flatTotal = flat.reduce((sum, entry) => sum + entry.value, 0);
+    expect(trendTotal).toBe(flatTotal);
+  });
+
+  it('folds the smaller categories into a single Other line', () => {
+    const trend = spendingTrendByCategory(transactions, categories, may, 'all', 1);
+    expect(trend.series).toHaveLength(2);
+    expect(trend.series[0].name).toBe('Dining out'); // the largest single expense
+    expect(trend.series[1].name).toBe('Other');
+    // Totals are preserved after folding.
+    const sum = trend.series.reduce((total, series) => total + series.total, 0);
+    expect(sum).toBe(
+      spendingByCategory(transactions, categories, may, 'all').reduce(
+        (total, entry) => total + entry.value,
+        0
+      )
+    );
+  });
+
+  it('leaves transfers and savings out of the trend', () => {
+    const row = (
+      id: string,
+      date: string,
+      amount: number,
+      kind: Transaction['kind']
+    ): Transaction => ({
+      id,
+      date,
+      name: id,
+      amount,
+      kind,
+      accountId: 'bank',
+      categoryId: null,
+    });
+    const trend = spendingTrendByCategory(
+      [
+        ...transactions,
+        row('tr-out', '2026-05-12', -500_000, 'transfer'),
+        row('tr-in', '2026-05-12', 500_000, 'transfer'),
+        row('dps', '2026-05-13', -300_000, 'saving'),
+      ],
+      categories,
+      may,
+      'all'
+    );
+    const names = trend.series.map(s => s.name);
+    expect(names).not.toContain('Transfer');
+    expect(names).not.toContain('Savings');
+  });
+
+  it('returns no series when nothing was spent', () => {
+    expect(spendingTrendByCategory([], categories, may, 'all')).toEqual({
+      buckets: expect.any(Array),
+      series: [],
+    });
   });
 });
 

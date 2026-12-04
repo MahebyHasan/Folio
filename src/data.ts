@@ -429,6 +429,108 @@ export function spendingByCategory(
     .sort((a, b) => b.value - a.value);
 }
 
+export type SpendingTrendBucket = { key: string; label: string; fullLabel: string };
+export type SpendingTrendSeries = {
+  id: string;
+  name: string;
+  color: string;
+  total: number;
+  /** One value per bucket, zero-filled and in the same order. */
+  values: number[];
+};
+export type SpendingTrend = { buckets: SpendingTrendBucket[]; series: SpendingTrendSeries[] };
+
+/**
+ * Spending per category over time, for the trend line chart. Buckets by week for ranges up to 63
+ * days and by month beyond that, matching the cash-flow chart so the two read consistently.
+ *
+ * Only the largest `maxSeries` categories get their own line; the remainder are folded into a
+ * single "Other" line so the totals still add up and the chart stays readable.
+ */
+export function spendingTrendByCategory(
+  transactions: Transaction[],
+  categories: Category[],
+  range: DateRange,
+  accountId: string,
+  maxSeries = 5
+): SpendingTrend {
+  const days = daysInRange(range);
+  const monthly = days > 63;
+  const buckets: SpendingTrendBucket[] = [];
+  const bucketIndex = new Map<string, number>();
+  for (let day = 0; day < days; day += 1) {
+    const date = addDays(range.start, day);
+    const key = monthly ? date.slice(0, 7) : String(Math.floor(day / 7));
+    if (bucketIndex.has(key)) continue;
+    bucketIndex.set(key, buckets.length);
+    buckets.push({
+      key,
+      label: monthly
+        ? parseDate(date).toLocaleDateString('en-US', { month: 'short' })
+        : formatDate(date, { month: 'short', day: 'numeric' }),
+      fullLabel: monthly
+        ? parseDate(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+        : `Week of ${formatDate(date, { month: 'short', day: 'numeric' })}`,
+    });
+  }
+
+  // Category totals and their per-bucket values, keyed by category id.
+  const totals = new Map<string, number>();
+  const points = new Map<string, number[]>();
+  for (const t of filterTransactions(transactions, range, accountId)) {
+    if (t.kind !== 'expense') continue;
+    const id = findCategory(categories, t.categoryId)?.id ?? UNCATEGORIZED.id;
+    const offset = daysInRange({ start: range.start, end: t.date }) - 1;
+    const index = bucketIndex.get(monthly ? t.date.slice(0, 7) : String(Math.floor(offset / 7)));
+    if (index === undefined) continue;
+    const value = -t.amount;
+    totals.set(id, (totals.get(id) ?? 0) + value);
+    let values = points.get(id);
+    if (!values) {
+      values = new Array<number>(buckets.length).fill(0);
+      points.set(id, values);
+    }
+    values[index] += value;
+  }
+
+  const describe = (id: string) => {
+    if (id === 'other') return { name: 'Other', color: 'var(--text-faint)' };
+    const match = categories.find(c => c.id === id);
+    return {
+      name: match?.name ?? UNCATEGORIZED.name,
+      color: match?.color ?? UNCATEGORIZED.color,
+    };
+  };
+
+  const ranked = [...totals.entries()].filter(([, total]) => total > 0).sort((a, b) => b[1] - a[1]);
+  const named = ranked.slice(0, maxSeries);
+  const rest = ranked.slice(maxSeries);
+
+  const series: SpendingTrendSeries[] = named.map(([id, total]) => ({
+    id,
+    ...describe(id),
+    total,
+    values: points.get(id) ?? new Array<number>(buckets.length).fill(0),
+  }));
+
+  if (rest.length) {
+    const values = new Array<number>(buckets.length).fill(0);
+    let total = 0;
+    for (const [id, sum] of rest) {
+      total += sum;
+      const source = points.get(id);
+      if (source) source.forEach((value, i) => (values[i] += value));
+    }
+    series.push({ id: 'other', ...describe('other'), total, values });
+  }
+
+  return { buckets, series };
+}
+
+/* ------------------------------------------------------------------ */
+/* Transfers                                                           */
+/* ------------------------------------------------------------------ */
+
 /** The two linked legs of a transfer: money leaves `fromId` and arrives in `toId`. */
 export function makeTransfer(input: {
   date: string;

@@ -10,7 +10,12 @@ import {
   type Transaction,
 } from '../data';
 import { useMoney } from '../hooks/useMoney';
-import { PrintBalanceChart, PrintCashFlowChart, PrintSpendingChart } from './PrintCharts';
+import {
+  PrintBalanceChart,
+  PrintCashFlowChart,
+  PrintSpendingChart,
+  PrintSpendingTrendChart,
+} from './PrintCharts';
 
 type Props = {
   accounts: Account[];
@@ -86,6 +91,12 @@ export function PrintReport({
         account={account}
       />
       <PrintCashFlowChart transactions={transactions} range={range} account={account} />
+      <PrintSpendingTrendChart
+        transactions={transactions}
+        categories={categories}
+        range={range}
+        account={account}
+      />
       <PrintSpendingChart
         transactions={transactions}
         categories={categories}

@@ -6,6 +6,8 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   XAxis,
@@ -16,6 +18,7 @@ import {
   getBalanceSeries,
   getCashFlow,
   spendingByCategory,
+  spendingTrendByCategory,
   type Account,
   type Category,
   type DateRange,
@@ -176,6 +179,79 @@ export function PrintCashFlowChart({
           isAnimationActive={false}
         />
       </BarChart>
+    </figure>
+  );
+}
+
+export function PrintSpendingTrendChart({
+  transactions,
+  categories,
+  range,
+  account,
+}: {
+  transactions: Transaction[];
+  categories: Category[];
+  range: DateRange;
+  account: string;
+}) {
+  const { format, compact } = useMoney();
+  const trend = spendingTrendByCategory(transactions, categories, range, account);
+  if (!trend.series.length) return <NoData label="No spending recorded in this period." />;
+  const data = trend.buckets.map((bucket, index) => {
+    const row: Record<string, string | number> = { label: bucket.label };
+    for (const series of trend.series) row[series.id] = series.values[index] ?? 0;
+    return row;
+  });
+
+  return (
+    <figure className="print-chart print-chart-trend">
+      <figcaption>
+        <strong>Spending over time</strong>
+        <span>One line per category</span>
+      </figcaption>
+      <LineChart
+        width={WIDTH}
+        height={HEIGHT}
+        data={data}
+        margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
+      >
+        <CartesianGrid stroke={INK.grid} vertical={false} strokeDasharray="3 4" />
+        <XAxis
+          dataKey="label"
+          tick={{ fontSize: 10, fill: INK.axis }}
+          axisLine={false}
+          tickLine={false}
+          minTickGap={28}
+        />
+        <YAxis
+          tickFormatter={compact}
+          tick={{ fontSize: 10, fill: INK.axis }}
+          axisLine={false}
+          tickLine={false}
+          width={62}
+          tickCount={4}
+        />
+        {trend.series.map(series => (
+          <Line
+            key={series.id}
+            type="monotone"
+            dataKey={series.id}
+            stroke={series.color}
+            strokeWidth={1.8}
+            dot={false}
+            isAnimationActive={false}
+          />
+        ))}
+      </LineChart>
+      <ul className="print-legend print-legend-inline">
+        {trend.series.map(series => (
+          <li key={series.id}>
+            <i style={{ background: series.color }} />
+            <span>{series.name}</span>
+            <strong>{format(series.total)}</strong>
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }

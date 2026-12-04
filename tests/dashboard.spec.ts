@@ -790,6 +790,41 @@ test.describe('with recorded data', () => {
     await expect(page).not.toHaveURL(/category=/);
   });
 
+  test('the spending trend draws a line per category and the legend hides one', async ({
+    page,
+  }) => {
+    const panel = page.locator('.spending-trend-panel');
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Spending over time');
+    await expect(panel).toContainText('Groceries');
+    await expect(panel).toContainText('Dining out');
+
+    // At least the two categories above produce a drawn line.
+    const lines = await panel.locator('.recharts-line').count();
+    expect(lines).toBeGreaterThanOrEqual(2);
+
+    // Toggling a legend entry hides its line, and toggling again brings it back.
+    const toggle = panel.locator('.spending-trend-legend button').filter({ hasText: 'Groceries' });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await panel.locator('.recharts-line').count()).toBe(lines - 1);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(await panel.locator('.recharts-line').count()).toBe(lines);
+  });
+
+  test('the spending trend shows an empty state when nothing was spent', async ({ page }) => {
+    // Move to a period with no transactions at all.
+    await page.locator('.date-filter').click();
+    await page.getByLabel('From', { exact: true }).fill('2020-01-01');
+    await page.getByLabel('To', { exact: true }).fill('2020-01-31');
+    await page.getByRole('button', { name: 'Apply date range' }).click();
+
+    const panel = page.locator('.spending-trend-panel');
+    await expect(panel).toContainText('No spending recorded in this period');
+  });
+
   test('currency, theme and name are saved', async ({ page }) => {
     await page.getByRole('button', { name: 'Open settings' }).click();
     await page.getByLabel('Your name').fill('Karim Uddin');
