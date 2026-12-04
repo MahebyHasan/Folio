@@ -421,9 +421,13 @@ export function withAddedCategories(categories: Category[]): Category[] {
   return missing.length ? [...categories, ...missing.map(c => ({ ...c }))] : categories;
 }
 
-/** Categories whose type changed after release. Existing workspaces are moved once, by id. */
+/**
+ * Categories whose type changed after release. Existing workspaces are moved once, by id.
+ * Given Loan is spending: money you lend leaves your balance and belongs in total expenses.
+ * Received Loan and Gifts received stay income.
+ */
 export const RETYPED_CATEGORIES: Record<string, CategoryKind> = {
-  'cat-given-loan': 'income',
+  'cat-given-loan': 'expense',
 };
 
 /** Applies category type changes to a stored list. Returns the same array when nothing changes. */

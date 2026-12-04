@@ -112,7 +112,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   category('productivity', 'Productivity', 'expense', 11),
   category('entertainment', 'Entertainment', 'expense', 9),
   category('donation', 'Donation', 'expense', 7),
-  category('given-loan', 'Given Loan', 'income', 5),
+  category('given-loan', 'Given Loan', 'expense', 5),
   category('other-expense', 'Other expenses', 'expense', 11),
   category('salary', 'Salary', 'income', 0),
   category('business', 'Business', 'income', 2),

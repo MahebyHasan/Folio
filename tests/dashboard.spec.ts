@@ -571,12 +571,12 @@ test.describe('with recorded data', () => {
     await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
   });
 
-  test('a given loan also counts as income', async ({ page }) => {
+  test('a given loan counts as spending, not income', async ({ page }) => {
     await navigate(page, 'Given Loan');
     await page.getByRole('button', { name: 'Add given loan' }).click();
     await expect(
       dialog(page).locator('.form-segment button[aria-pressed="true"]').first()
-    ).toHaveText('Income');
+    ).toHaveText('Expense');
     await expect(
       dialog(page).getByLabel('Category', { exact: true }).locator('option:checked')
     ).toHaveText('Given Loan');
@@ -587,8 +587,8 @@ test.describe('with recorded data', () => {
     await expect(dialog(page)).toHaveCount(0);
 
     await navigate(page, 'Overview');
-    await expect(kpi(page, 'Total income')).toHaveText('৳63,000.00');
-    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳29,550.50');
+    await expect(kpi(page, 'Total income')).toHaveText('৳60,000.00');
   });
 
   test('a donation opens as an expense, not income', async ({ page }) => {
