@@ -14,7 +14,6 @@ import {
   subscribeStorageIssues,
   validateAccounts,
   validateCategories,
-  validateGoals,
   validateSettings,
   validateTransactions,
   withAddedCategories,
@@ -40,7 +39,6 @@ const appData = (overrides: Partial<AppData> = {}): AppData => ({
   ],
   categories: freshCategories(),
   transactions: [transaction()],
-  goals: [{ id: 'goal-1', name: 'Laptop', target: 8_000_000, saved: 1_000_000 }],
   ...overrides,
 });
 
@@ -76,7 +74,7 @@ describe('validators', () => {
       categoryId: null,
     });
   });
-  it('validates accounts, categories and goals', () => {
+  it('validates accounts and categories', () => {
     expect(
       validateAccounts([{ id: 'a', name: 'Cash', type: 'cash', openingBalance: 0 }])?.value[0]
     ).toMatchObject({ id: 'a', color: expect.stringMatching(/^#/) });
@@ -87,7 +85,6 @@ describe('validators', () => {
       validateCategories([{ id: 'c', name: 'Salary', kind: 'income', budget: 500 }])?.value[0]
         .budget
     ).toBe(0);
-    expect(validateGoals([{ id: 'g', name: 'Trip', target: 0, saved: 0 }])?.issues).toBe(1);
   });
   it('repairs settings field by field', () => {
     expect(validateSettings({ name: 'Rahim', theme: 'blue', currency: 'EUR' })).toEqual({
@@ -128,7 +125,7 @@ describe('readStored', () => {
   afterEach(() => unsubscribe());
 
   it('returns the fallback when nothing is stored', () => {
-    expect(readStored(STORAGE_KEYS.goals, [], validateGoals)).toEqual([]);
+    expect(readStored(STORAGE_KEYS.categories, [], validateCategories)).toEqual([]);
     expect(issues).toEqual([]);
   });
   it('falls back and keeps a recovery copy when stored JSON is broken', () => {
@@ -201,16 +198,32 @@ describe('backups', () => {
       false
     );
   });
-  it('keeps current values for optional sections missing from the backup', () => {
+  it('keeps current settings when the backup omits them', () => {
     const current = appData();
     const text = JSON.stringify({
       app: 'folio',
-      schema: 2,
+      schema: 3,
       data: { accounts: [], transactions: [] },
     });
     const result = parseBackup(text, current);
     expect(result.ok && result.backup.data.settings).toEqual(current.settings);
-    expect(result.ok && result.backup.data.goals).toEqual(current.goals);
+  });
+  it('still restores a schema-2 backup, ignoring its savings goals', () => {
+    const result = parseBackup(
+      JSON.stringify({
+        app: 'folio',
+        schema: 2,
+        data: {
+          accounts: [],
+          transactions: [],
+          categories: freshCategories(),
+          goals: [{ id: 'goal-1', name: 'Laptop', target: 8_000_000, saved: 1_000_000 }],
+        },
+      }),
+      appData()
+    );
+    expect(result.ok).toBe(true);
+    expect(result.ok && 'goals' in result.backup.data).toBe(false);
   });
   it('restores an emergency raw backup, using the recovery copy when needed', () => {
     const data = appData();

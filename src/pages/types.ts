@@ -3,7 +3,14 @@ import type { Workspace } from '../hooks/useWorkspace';
 import type { ModalState } from '../components/Dialogs';
 
 export type Page =
-  'Overview' | 'Transactions' | 'Accounts' | 'Budgets' | 'Savings goals' | 'Reports';
+  | 'Overview'
+  | 'Transactions'
+  | 'Accounts'
+  | 'Budgets'
+  | 'Savings / DPS'
+  | 'Donation'
+  | 'Given Loan'
+  | 'Received Loan';
 
 /** What every page needs: the saved data, the current filters, and navigation. */
 export type PageProps = {

@@ -4,13 +4,16 @@ import {
   accountBalance,
   balancesAt,
   budgetPeriodFactor,
+  categorySummary,
   datePresets,
   getCashFlow,
+  getSavings,
   getSummary,
   isValidDate,
   makeTransfer,
   parseTransactionsCSV,
   previousRange,
+  savingsSummary,
   spendingByCategory,
   transactionsToCSV,
   type Account,
@@ -166,6 +169,87 @@ describe('makeTransfer', () => {
     expect(transferOut.amount + transferIn.amount).toBe(0);
     expect(transferOut.accountId).toBe('bank');
     expect(transferIn.accountId).toBe('card');
+  });
+});
+
+describe('savings', () => {
+  const saving = (
+    id: string,
+    date: string,
+    amount: number,
+    frequency?: Transaction['frequency']
+  ): Transaction => ({
+    id,
+    date,
+    name: id,
+    amount: -Math.abs(amount),
+    kind: 'saving',
+    accountId: 'bank',
+    categoryId: null,
+    ...(frequency ? { frequency } : {}),
+  });
+  const withSavings = [
+    ...transactions,
+    saving('dps-may', '2026-05-04', 500_000, 'monthly'),
+    saving('dps-apr', '2026-04-04', 120_000, 'yearly'),
+  ];
+
+  it('reduces the account balance like money leaving the account', () => {
+    // Both deposits (April and May) have happened by 31 May.
+    expect(accountBalance(withSavings, accounts, '2026-05-31', 'bank')).toBe(
+      1_000_000 + 10_000_000 - 150_050 - 200_000 - 50_000 - 500_000 - 120_000
+    );
+  });
+
+  it('never counts as income, spending or savings rate', () => {
+    const plain = getSummary(transactions, accounts, may, 'all');
+    const withDeposits = getSummary(withSavings, accounts, may, 'all');
+    expect(withDeposits.income).toBe(plain.income);
+    expect(withDeposits.expenses).toBe(plain.expenses);
+    expect(withDeposits.savings).toBeCloseTo(plain.savings, 10);
+    expect(withDeposits.count).toBe(plain.count + 1);
+  });
+
+  it('totals the period and projects a monthly pace from the frequency', () => {
+    const summary = savingsSummary(getSavings(withSavings, may, 'all'));
+    expect(summary.total).toBe(500_000);
+    expect(summary.count).toBe(1);
+    expect(summary.expectedMonthly).toBe(500_000);
+
+    const year = savingsSummary(
+      getSavings(withSavings, { start: '2026-01-01', end: '2026-12-31' }, 'all')
+    );
+    expect(year.total).toBe(620_000);
+    expect(year.count).toBe(2);
+    // 5,000 monthly + 1,200 yearly (1,200 / 12 = 100).
+    expect(year.expectedMonthly).toBe(510_000);
+  });
+
+  it('ignores one-off deposits in the monthly expectation', () => {
+    const summary = savingsSummary([saving('once', '2026-05-09', 300_000, 'one-off')]);
+    expect(summary.total).toBe(300_000);
+    expect(summary.expectedMonthly).toBe(0);
+  });
+});
+
+describe('categorySummary', () => {
+  it('totals one category and buckets it by month', () => {
+    const rows = [
+      ...transactions,
+      tx({ id: 'gift-1', date: '2026-03-02', amount: -100_000, categoryId: 'cat-donation' }),
+      tx({ id: 'gift-2', date: '2026-05-02', amount: -250_000, categoryId: 'cat-donation' }),
+    ];
+    const summary = categorySummary(
+      rows,
+      categories,
+      { start: '2026-01-01', end: '2026-12-31' },
+      'all',
+      'cat-donation'
+    );
+    expect(summary.total).toBe(350_000);
+    expect(summary.count).toBe(2);
+    expect(summary.series.map(point => point.amount)).toEqual([100_000, 250_000]);
+    expect(summary.isIncome).toBe(false);
   });
 });
 

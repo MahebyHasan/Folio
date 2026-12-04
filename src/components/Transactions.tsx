@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Pencil,
+  PiggyBank,
   Plus,
   Search,
   SlidersHorizontal,
@@ -21,6 +22,7 @@ import {
   categoryLabel,
   findCategory,
   formatDate,
+  frequencyLabel,
   type Account,
   type Category,
   type Transaction,
@@ -38,15 +40,19 @@ export function TransactionIcon({
   small?: boolean;
 }) {
   const category = findCategory(categories, transaction.categoryId);
-  const color = transaction.kind === 'transfer' ? null : (category?.color ?? UNCATEGORIZED.color);
+  const isTransfer = transaction.kind === 'transfer';
+  const isSaving = transaction.kind === 'saving';
+  const color = isTransfer ? null : (category?.color ?? UNCATEGORIZED.color);
   return (
     <span
       className={`merchant-icon transaction-icon ${small ? 'small' : ''}`}
       aria-hidden="true"
       style={color ? { color, background: `${color}1f`, borderColor: `${color}40` } : undefined}
     >
-      {transaction.kind === 'transfer' ? (
+      {isTransfer ? (
         <ArrowLeftRight />
+      ) : isSaving ? (
+        <PiggyBank />
       ) : (
         (category?.name ?? transaction.name).trim().charAt(0).toUpperCase()
       )}
@@ -113,8 +119,11 @@ export function TransactionsTable({
     const matchesCategory = (t: Transaction) => {
       if (category === 'all') return true;
       if (category === 'transfer') return t.kind === 'transfer';
+      if (category === 'saving') return t.kind === 'saving';
       if (category === UNCATEGORIZED.id) {
-        return t.kind !== 'transfer' && !findCategory(categories, t.categoryId);
+        return (
+          t.kind !== 'transfer' && t.kind !== 'saving' && !findCategory(categories, t.categoryId)
+        );
       }
       return t.categoryId === category;
     };
@@ -225,6 +234,7 @@ export function TransactionsTable({
             ))}
             <option value={UNCATEGORIZED.id}>{UNCATEGORIZED.name}</option>
             <option value="transfer">Transfers</option>
+            <option value="saving">Savings</option>
           </select>
           <select
             aria-label="Filter by transaction type"
@@ -235,6 +245,7 @@ export function TransactionsTable({
             <option value="income">Income</option>
             <option value="expense">Expenses</option>
             <option value="transfer">Transfers</option>
+            <option value="saving">Savings</option>
           </select>
           {filtering && (
             <button
@@ -439,12 +450,20 @@ export function TransactionDetail({
               <ArrowDownLeft size={14} />
             ) : transaction.kind === 'expense' ? (
               <ArrowUpRight size={14} />
+            ) : transaction.kind === 'saving' ? (
+              <PiggyBank size={14} />
             ) : (
               <ArrowLeftRight size={14} />
             )}
-            {transaction.kind}
+            {transaction.kind === 'saving' ? 'Savings' : transaction.kind}
           </dd>
         </div>
+        {transaction.kind === 'saving' && transaction.frequency && (
+          <div>
+            <dt>Frequency</dt>
+            <dd>{frequencyLabel(transaction.frequency)}</dd>
+          </div>
+        )}
       </dl>
       <label className="field-label" htmlFor="transaction-note">
         Note

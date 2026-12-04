@@ -24,6 +24,7 @@ export function TransactionForm({
   workspace,
   transactionId,
   defaultAccountId,
+  defaultCategoryId,
   onSaved,
   onAddAccount,
 }: {
@@ -31,6 +32,8 @@ export function TransactionForm({
   /** Edit this transaction; omit to add a new one. */
   transactionId?: string;
   defaultAccountId?: string;
+  /** Preselect this category (used by the Donation and loan pages). */
+  defaultCategoryId?: string;
   onSaved: (message: string) => void;
   onAddAccount: () => void;
 }) {
@@ -58,7 +61,7 @@ export function TransactionForm({
     toLeg?.accountId ?? accounts.find(a => a.id !== firstAccount)?.id ?? ''
   );
   const [categoryId, setCategoryId] = useState(
-    editing ? (editing.categoryId ?? '') : firstCategory('expense')
+    editing ? (editing.categoryId ?? '') : (defaultCategoryId ?? firstCategory('expense'))
   );
   const [note, setNote] = useState(editing?.note ?? '');
   const [error, setError] = useState('');

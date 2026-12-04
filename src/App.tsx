@@ -12,17 +12,19 @@ import {
   Command,
   Download,
   Ellipsis,
-  FileChartColumn,
+  HandCoins,
+  HeartHandshake,
   LayoutDashboard,
   Leaf,
   Menu,
   Moon,
+  PhoneIncoming,
+  PiggyBank,
   Plus,
   Search,
   Settings2,
   ShieldCheck,
   Sun,
-  Target,
   Upload,
   UserRound,
   Wallet,
@@ -60,7 +62,8 @@ import { OverviewPage } from './pages/Overview';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { BudgetsPage } from './pages/BudgetsPage';
-import { GoalsPage } from './pages/GoalsPage';
+import { SavingsPage } from './pages/SavingsPage';
+import { CategoryPage } from './pages/CategoryPage';
 import type { Page, PageProps } from './pages/types';
 
 const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
@@ -80,7 +83,10 @@ const NAV_ITEMS: { name: Page; icon: typeof LayoutDashboard }[] = [
   { name: 'Transactions', icon: ArrowDownLeft },
   { name: 'Accounts', icon: Wallet },
   { name: 'Budgets', icon: ChartNoAxesCombined },
-  { name: 'Savings goals', icon: Target },
+  { name: 'Savings / DPS', icon: PiggyBank },
+  { name: 'Donation', icon: HeartHandshake },
+  { name: 'Given Loan', icon: HandCoins },
+  { name: 'Received Loan', icon: PhoneIncoming },
 ];
 const PAGE_COPY: Record<Page, { title: string; description: string }> = {
   Overview: {
@@ -99,20 +105,28 @@ const PAGE_COPY: Record<Page, { title: string; description: string }> = {
     title: 'A little plan. More possibility.',
     description: 'Give every taka a purpose, with room for real life.',
   },
-  'Savings goals': {
-    title: 'Good things are growing.',
-    description: 'Turn your someday plans into a little everyday progress.',
+  'Savings / DPS': {
+    title: 'A little set aside, a lot of peace of mind.',
+    description: 'Money you save is not spending. It is yours, kept for later.',
   },
-  Reports: {
-    title: 'Find the story in your numbers.',
-    description: 'A clearer perspective on the way you earn, spend, and save.',
+  Donation: {
+    title: 'Giving, made simple.',
+    description: 'Every act of generosity, in one calm place.',
+  },
+  'Given Loan': {
+    title: 'Money you have lent.',
+    description: 'Keep track of what is owed back to you.',
+  },
+  'Received Loan': {
+    title: 'Money you have borrowed.',
+    description: 'A clear record of what you have taken in.',
   },
 };
 
 export default function App() {
   const workspace = useWorkspace();
   const confirm = useConfirm();
-  const { settings, accounts, categories, transactions, goals } = workspace;
+  const { settings, accounts, categories, transactions } = workspace;
   const today = todayISO();
   const [page, setPage] = useState<Page>('Overview');
   const [range, setRange] = useState<DateRange>(() => thisMonth(todayISO()));
@@ -274,7 +288,7 @@ export default function App() {
   }
   function downloadBackup() {
     downloadFile(
-      serializeBackup({ settings, accounts, categories, transactions, goals }),
+      serializeBackup({ settings, accounts, categories, transactions }),
       `folio-backup-${isoDate(new Date())}.json`,
       'application/json'
     );
@@ -292,7 +306,7 @@ export default function App() {
       setToast('That file could not be read.');
       return;
     }
-    const result = parseBackup(text, { settings, accounts, categories, transactions, goals });
+    const result = parseBackup(text, { settings, accounts, categories, transactions });
     if (!result.ok) {
       setToast(result.error);
       return;
@@ -312,9 +326,8 @@ export default function App() {
         <>
           <p>
             The backup{savedOn ? ` saved on ${savedOn}` : ''} contains{' '}
-            <strong>{data.accounts.length} accounts</strong>,{' '}
-            <strong>{data.transactions.length} transactions</strong> and{' '}
-            <strong>{data.goals.length} goals</strong>.
+            <strong>{data.accounts.length} accounts</strong> and{' '}
+            <strong>{data.transactions.length} transactions</strong>.
           </p>
           {issues > 0 && (
             <p>{issues} unreadable entries will be skipped when the backup is restored.</p>
@@ -364,7 +377,6 @@ export default function App() {
     selectCategory,
     selectAccount: setSelectedAccount,
   };
-  const showFilters = page !== 'Savings goals';
 
   return (
     <CurrencyContext.Provider value={settings.currency}>
@@ -422,20 +434,6 @@ export default function App() {
                   {item === 'Transactions' && <span className="nav-count">{filtered.length}</span>}
                 </button>
               ))}
-            </nav>
-            <div className="nav-group-label insights-label">INSIGHTS</div>
-            <nav aria-label="Reports">
-              <button
-                className={`nav-item ${page === 'Reports' ? 'nav-active' : ''}`}
-                onClick={() => navigate('Reports')}
-                aria-current={page === 'Reports' ? 'page' : undefined}
-              >
-                {page === 'Reports' && (
-                  <motion.span className="nav-active-background" layoutId="nav-active" />
-                )}
-                <FileChartColumn size={18} strokeWidth={1.7} />
-                <span>Reports</span>
-              </button>
             </nav>
             <div className="sidebar-accounts">
               <div className="nav-group-label">
@@ -568,190 +566,180 @@ export default function App() {
                   </p>
                 </div>
                 <div className="header-actions">
-                  {showFilters ? (
-                    <>
-                      <div className="popover-anchor">
-                        <button
-                          className={`button filter-button date-filter ${popover === 'date' ? 'button-open' : ''}`}
-                          onClick={() => {
-                            setDraftRange(range);
-                            setPopover(popover === 'date' ? null : 'date');
-                          }}
-                          aria-expanded={popover === 'date'}
-                        >
-                          <CalendarDays size={15} />
-                          <span>{rangeLabel(range)}</span>
-                          <ChevronDown size={13} />
-                        </button>
-                        <AnimatePresence>
-                          {popover === 'date' && (
-                            <motion.div
-                              className="popover date-popover"
-                              initial={{ opacity: 0, y: 5 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: 5 }}
+                  <>
+                    <div className="popover-anchor">
+                      <button
+                        className={`button filter-button date-filter ${popover === 'date' ? 'button-open' : ''}`}
+                        onClick={() => {
+                          setDraftRange(range);
+                          setPopover(popover === 'date' ? null : 'date');
+                        }}
+                        aria-expanded={popover === 'date'}
+                      >
+                        <CalendarDays size={15} />
+                        <span>{rangeLabel(range)}</span>
+                        <ChevronDown size={13} />
+                      </button>
+                      <AnimatePresence>
+                        {popover === 'date' && (
+                          <motion.div
+                            className="popover date-popover"
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 5 }}
+                          >
+                            <div className="popover-heading">
+                              <strong>Choose a period</strong>
+                              <CalendarDays size={16} />
+                            </div>
+                            <div className="date-presets">
+                              {presets.map(preset => {
+                                const active =
+                                  range.start === preset.range.start &&
+                                  range.end === preset.range.end;
+                                return (
+                                  <button
+                                    key={preset.label}
+                                    className={active ? 'preset-active' : ''}
+                                    onClick={() => {
+                                      setRange(preset.range);
+                                      setPopover(null);
+                                    }}
+                                  >
+                                    {preset.label}
+                                    {active && <Check size={14} />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="custom-range-label">Or choose your own dates</div>
+                            <div className="date-inputs">
+                              <label>
+                                From
+                                <input
+                                  type="date"
+                                  value={draftRange.start}
+                                  max={draftRange.end || undefined}
+                                  onChange={e =>
+                                    setDraftRange({ ...draftRange, start: e.target.value })
+                                  }
+                                />
+                              </label>
+                              <label>
+                                To
+                                <input
+                                  type="date"
+                                  value={draftRange.end}
+                                  min={draftRange.start || undefined}
+                                  onChange={e =>
+                                    setDraftRange({ ...draftRange, end: e.target.value })
+                                  }
+                                />
+                              </label>
+                            </div>
+                            {!dateIsValid && (
+                              <p className="form-error">
+                                Choose a start date on or before the end date.
+                              </p>
+                            )}
+                            <button
+                              className="button primary full-width"
+                              disabled={!dateIsValid}
+                              onClick={() => {
+                                setRange(draftRange);
+                                setPopover(null);
+                              }}
                             >
-                              <div className="popover-heading">
-                                <strong>Choose a period</strong>
-                                <CalendarDays size={16} />
-                              </div>
-                              <div className="date-presets">
-                                {presets.map(preset => {
-                                  const active =
-                                    range.start === preset.range.start &&
-                                    range.end === preset.range.end;
-                                  return (
-                                    <button
-                                      key={preset.label}
-                                      className={active ? 'preset-active' : ''}
-                                      onClick={() => {
-                                        setRange(preset.range);
-                                        setPopover(null);
-                                      }}
-                                    >
-                                      {preset.label}
-                                      {active && <Check size={14} />}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              <div className="custom-range-label">Or choose your own dates</div>
-                              <div className="date-inputs">
-                                <label>
-                                  From
-                                  <input
-                                    type="date"
-                                    value={draftRange.start}
-                                    max={draftRange.end || undefined}
-                                    onChange={e =>
-                                      setDraftRange({ ...draftRange, start: e.target.value })
-                                    }
-                                  />
-                                </label>
-                                <label>
-                                  To
-                                  <input
-                                    type="date"
-                                    value={draftRange.end}
-                                    min={draftRange.start || undefined}
-                                    onChange={e =>
-                                      setDraftRange({ ...draftRange, end: e.target.value })
-                                    }
-                                  />
-                                </label>
-                              </div>
-                              {!dateIsValid && (
-                                <p className="form-error">
-                                  Choose a start date on or before the end date.
-                                </p>
-                              )}
-                              <button
-                                className="button primary full-width"
-                                disabled={!dateIsValid}
-                                onClick={() => {
-                                  setRange(draftRange);
-                                  setPopover(null);
-                                }}
-                              >
-                                Apply date range
-                                <ArrowRight size={15} />
-                              </button>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <div className="popover-anchor">
-                        <button
-                          className={`button filter-button account-filter ${popover === 'account' ? 'button-open' : ''}`}
-                          onClick={() => setPopover(popover === 'account' ? null : 'account')}
-                          aria-expanded={popover === 'account'}
-                        >
-                          <span>{activeAccount ? activeAccount.name : 'All accounts'}</span>
-                          <ChevronDown size={13} />
-                        </button>
-                        <AnimatePresence>
-                          {popover === 'account' && (
-                            <motion.div
-                              className="popover account-popover"
-                              initial={{ opacity: 0, y: 5 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: 5 }}
+                              Apply date range
+                              <ArrowRight size={15} />
+                            </button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                    <div className="popover-anchor">
+                      <button
+                        className={`button filter-button account-filter ${popover === 'account' ? 'button-open' : ''}`}
+                        onClick={() => setPopover(popover === 'account' ? null : 'account')}
+                        aria-expanded={popover === 'account'}
+                      >
+                        <span>{activeAccount ? activeAccount.name : 'All accounts'}</span>
+                        <ChevronDown size={13} />
+                      </button>
+                      <AnimatePresence>
+                        {popover === 'account' && (
+                          <motion.div
+                            className="popover account-popover"
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 5 }}
+                          >
+                            <div className="popover-heading">
+                              <strong>Show accounts</strong>
+                            </div>
+                            <button
+                              className={account === 'all' ? 'selected-account' : ''}
+                              onClick={() => {
+                                setSelectedAccount('all');
+                                setPopover(null);
+                              }}
                             >
-                              <div className="popover-heading">
-                                <strong>Show accounts</strong>
-                              </div>
+                              <span className="account-option-icon">
+                                <Wallet size={17} />
+                              </span>
+                              <span>
+                                <strong>All accounts</strong>
+                                <small>Your complete picture</small>
+                              </span>
+                              {account === 'all' && <Check size={15} />}
+                            </button>
+                            {accounts.map(a => (
                               <button
-                                className={account === 'all' ? 'selected-account' : ''}
+                                key={a.id}
+                                className={account === a.id ? 'selected-account' : ''}
                                 onClick={() => {
-                                  setSelectedAccount('all');
+                                  setSelectedAccount(a.id);
                                   setPopover(null);
                                 }}
                               >
                                 <span className="account-option-icon">
-                                  <Wallet size={17} />
+                                  <AccountIcon type={a.type} />
                                 </span>
                                 <span>
-                                  <strong>All accounts</strong>
-                                  <small>Your complete picture</small>
+                                  <strong>{a.name}</strong>
+                                  <small>{ACCOUNT_TYPES[a.type].label}</small>
                                 </span>
-                                {account === 'all' && <Check size={15} />}
+                                {account === a.id && <Check size={15} />}
                               </button>
-                              {accounts.map(a => (
-                                <button
-                                  key={a.id}
-                                  className={account === a.id ? 'selected-account' : ''}
-                                  onClick={() => {
-                                    setSelectedAccount(a.id);
-                                    setPopover(null);
-                                  }}
-                                >
-                                  <span className="account-option-icon">
-                                    <AccountIcon type={a.type} />
-                                  </span>
-                                  <span>
-                                    <strong>{a.name}</strong>
-                                    <small>{ACCOUNT_TYPES[a.type].label}</small>
-                                  </span>
-                                  {account === a.id && <Check size={15} />}
-                                </button>
-                              ))}
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <button
-                        className="button export-button"
-                        onClick={downloadCSV}
-                        aria-label="Export transactions"
-                        title="Export these transactions as a CSV file"
-                      >
-                        <Download size={15} />
-                        <span>Export</span>
-                      </button>
-                      <button
-                        className="button export-button"
-                        onClick={() => importInputRef.current?.click()}
-                        disabled={!accounts.length}
-                        aria-label="Import transactions"
-                        title={
-                          accounts.length
-                            ? 'Import transactions from a CSV file'
-                            : 'Add an account before importing'
-                        }
-                      >
-                        <Upload size={15} />
-                        <span>Import</span>
-                      </button>
-                    </>
-                  ) : (
+                            ))}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                     <button
-                      className="button primary"
-                      onClick={() => setModal({ type: 'goal-form' })}
+                      className="button export-button"
+                      onClick={downloadCSV}
+                      aria-label="Export transactions"
+                      title="Export these transactions as a CSV file"
                     >
-                      <Plus size={16} />
-                      New goal
+                      <Download size={15} />
+                      <span>Export</span>
                     </button>
-                  )}
+                    <button
+                      className="button export-button"
+                      onClick={() => importInputRef.current?.click()}
+                      disabled={!accounts.length}
+                      aria-label="Import transactions"
+                      title={
+                        accounts.length
+                          ? 'Import transactions from a CSV file'
+                          : 'Add an account before importing'
+                      }
+                    >
+                      <Upload size={15} />
+                      <span>Import</span>
+                    </button>
+                  </>
                 </div>
               </div>
 
@@ -767,10 +755,9 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.24 }}
               >
-                {(page === 'Overview' || page === 'Reports') && (
+                {page === 'Overview' && (
                   <OverviewPage
                     {...pageProps}
-                    report={page === 'Reports'}
                     onDownload={downloadCSV}
                     onImport={() => importInputRef.current?.click()}
                   />
@@ -784,7 +771,34 @@ export default function App() {
                 )}
                 {page === 'Accounts' && <AccountsPage {...pageProps} />}
                 {page === 'Budgets' && <BudgetsPage {...pageProps} />}
-                {page === 'Savings goals' && <GoalsPage {...pageProps} />}
+                {page === 'Savings / DPS' && <SavingsPage {...pageProps} />}
+                {page === 'Donation' && (
+                  <CategoryPage
+                    {...pageProps}
+                    title="Donation"
+                    eyebrow="GIVING"
+                    categoryId="cat-donation"
+                    emptyCopy="No donations recorded in this period."
+                  />
+                )}
+                {page === 'Given Loan' && (
+                  <CategoryPage
+                    {...pageProps}
+                    title="Given Loan"
+                    eyebrow="LENT OUT"
+                    categoryId="cat-given-loan"
+                    emptyCopy="No money lent out in this period."
+                  />
+                )}
+                {page === 'Received Loan' && (
+                  <CategoryPage
+                    {...pageProps}
+                    title="Received Loan"
+                    eyebrow="BORROWED"
+                    categoryId="cat-received-loan"
+                    emptyCopy="No loans received in this period."
+                  />
+                )}
               </motion.div>
               <footer className="page-footer">
                 <span>

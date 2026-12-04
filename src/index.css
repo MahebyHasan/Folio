@@ -1,5 +1,5 @@
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/manrope";
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/manrope';
 
 /*
  * Base reset. The design was built on Tailwind's "preflight" reset; when Tailwind was
@@ -94,17 +94,17 @@
     display: inline-flex;
   }
   button,
-  input:where([type="button"], [type="reset"], [type="submit"]),
+  input:where([type='button'], [type='reset'], [type='submit']),
   ::file-selector-button {
     appearance: button;
   }
-  [hidden]:where(:not([hidden="until-found"])) {
+  [hidden]:where(:not([hidden='until-found'])) {
     display: none !important;
   }
 }
 
 :root {
-  font-family: "Inter Variable", Inter, sans-serif;
+  font-family: 'Inter Variable', Inter, sans-serif;
   color: #252b2a;
   background: #f7f8fa;
   font-synthesis: none;
@@ -131,7 +131,7 @@
   --sidebar-width: 220px;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color: #e3e9e3;
   background: #141a18;
   --page: #141a18;
@@ -278,7 +278,7 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 32px;
   font-weight: 750;
   letter-spacing: -1.4px;
@@ -675,7 +675,7 @@ kbd {
   margin-bottom: 9px;
 }
 h1 {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 28px;
   font-weight: 620;
   letter-spacing: -1.05px;
@@ -821,7 +821,7 @@ h1 {
 }
 .kpi-value {
   display: block;
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 28px;
   line-height: 1.35;
   font-weight: 650;
@@ -965,7 +965,7 @@ h1 {
   flex-shrink: 0;
 }
 .chart-total {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 24px;
   font-weight: 620;
   letter-spacing: -0.8px;
@@ -977,7 +977,7 @@ h1 {
   gap: 4px;
   color: var(--green);
   font-size: 11px;
-  font-family: "Inter Variable", sans-serif;
+  font-family: 'Inter Variable', sans-serif;
   font-weight: 450;
   letter-spacing: 0;
   margin-top: 7px;
@@ -1098,7 +1098,7 @@ h1 {
   margin-bottom: 6px;
 }
 .donut-center > strong {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.7px;
@@ -1810,7 +1810,7 @@ th.amount-cell button {
 .transaction-summary strong {
   color: var(--text);
   font-size: 23px;
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-weight: 600;
   letter-spacing: -0.7px;
 }
@@ -1850,7 +1850,7 @@ th.amount-cell button {
 }
 .section-intro h2,
 .budget-intro h2 {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 37px;
   letter-spacing: -1.2px;
   font-weight: 600;
@@ -1927,7 +1927,7 @@ th.amount-cell button {
   margin-right: 13px;
 }
 .account-row-balance strong {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.6px;
@@ -1994,13 +1994,13 @@ th.amount-cell button {
 }
 .budget-item > strong {
   display: block;
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 25px;
   font-weight: 600;
   letter-spacing: -0.7px;
 }
 .budget-item > strong > small {
-  font-family: "Inter Variable", sans-serif;
+  font-family: 'Inter Variable', sans-serif;
   font-size: 10px;
   font-weight: 450;
   color: var(--text-faint);
@@ -2031,87 +2031,50 @@ th.amount-cell button {
   font-size: 10px;
 }
 .inline-label {
-  font-family: "Inter Variable", sans-serif;
+  font-family: 'Inter Variable', sans-serif;
   font-size: 12px;
   color: var(--text-faint);
   font-weight: 400;
   letter-spacing: 0;
   margin-left: 15px;
 }
-.goals-illustration {
-  display: flex;
-  align-items: flex-start;
-  color: #8ca67e;
-  padding-right: 14px;
-}
-.goals-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
-}
-.goal-item {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 26px;
-  border-radius: 10px;
-}
-.goal-icon {
-  width: 49px;
-  height: 49px;
-  display: grid;
-  place-items: center;
-  background: var(--green-bg);
+.saving-icon {
   color: var(--green);
-  border-radius: 11px;
-  margin-bottom: 22px;
+  background: var(--green-bg);
+  border-color: color-mix(in srgb, var(--green) 25%, var(--border));
 }
-.goal-color-1 .goal-icon {
-  color: #9a8aac;
-  background: #f0ebf6;
+.savings-empty {
+  margin-top: 8px;
 }
-.goal-color-2 .goal-icon {
-  color: #a3956c;
-  background: #f5f1e7;
+.category-trend {
+  margin-top: 18px;
 }
-.goal-item h2 {
-  font-size: 16px;
-  font-weight: 550;
-  margin-bottom: 10px;
-}
-.goal-item p {
-  color: var(--text-secondary);
-  font-size: 10px;
-  line-height: 1.7;
-}
-.goal-amount {
+.category-bars {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
+  gap: 10px;
+  height: 160px;
+  padding: 10px 4px 0;
+}
+.category-bar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
   gap: 8px;
-  margin-top: 30px;
+  height: 100%;
+  min-width: 0;
 }
-.goal-amount > strong {
-  font-family: "Manrope Variable", sans-serif;
-  font-size: 27px;
-  letter-spacing: -0.8px;
-  font-weight: 600;
+.category-bar > div {
+  width: 100%;
+  max-width: 46px;
+  border-radius: 5px 5px 0 0;
+  margin-top: auto;
 }
-.goal-amount > span {
-  font-size: 11px;
-  color: var(--text-faint);
-}
-.goal-color-1 .progress-track > div {
-  background: #a495b9;
-}
-.goal-color-2 .progress-track > div {
-  background: #b4a680;
-}
-.goal-percent {
+.category-bar > span {
   font-size: 10px;
   color: var(--text-faint);
-  margin: 11px 0 25px;
-}
-.goal-item .button {
-  width: 100%;
 }
 .report-bottom-grid {
   display: grid;
@@ -2130,7 +2093,7 @@ th.amount-cell button {
   margin-bottom: 20px;
 }
 .report-summary h2 {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 26px;
   font-weight: 550;
   letter-spacing: -0.8px;
@@ -2194,7 +2157,7 @@ th.amount-cell button {
   border-bottom: 1px solid var(--border);
 }
 .dialog-heading h2 {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.55px;
@@ -2231,7 +2194,7 @@ th.amount-cell button {
   margin-top: 5px;
 }
 .detail-amount {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 36px;
   font-weight: 600;
   letter-spacing: -1.2px;
@@ -2242,7 +2205,7 @@ th.amount-cell button {
   gap: 12px;
 }
 .status-label {
-  font-family: "Inter Variable", sans-serif;
+  font-family: 'Inter Variable', sans-serif;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
@@ -2375,14 +2338,14 @@ textarea {
   text-align: center;
 }
 .large-input {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 27px;
   font-weight: 500;
   letter-spacing: -0.6px;
   padding: 15px;
 }
 .metric-detail-value {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 42px;
   font-weight: 600;
   letter-spacing: -1.5px;
@@ -2712,7 +2675,7 @@ textarea {
 }
 .contribution-summary > strong {
   font-size: 22px;
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-weight: 600;
   text-align: right;
 }
@@ -2720,7 +2683,7 @@ textarea {
   display: block;
   font-size: 10px;
   color: var(--text-faint);
-  font-family: "Inter Variable", sans-serif;
+  font-family: 'Inter Variable', sans-serif;
   font-weight: 400;
   margin-top: 5px;
 }
@@ -2757,24 +2720,24 @@ textarea {
   margin-left: 8px;
 }
 
-:root[data-theme="dark"] .kpi-icon-expenses {
+:root[data-theme='dark'] .kpi-icon-expenses {
   background: #35372a;
   color: #b5b798;
 }
-:root[data-theme="dark"] .kpi-icon-savings {
+:root[data-theme='dark'] .kpi-icon-savings {
   background: #332c3d;
   color: #b8a5cd;
 }
-:root[data-theme="dark"] .goal-color-1 .goal-icon {
+:root[data-theme='dark'] .goal-color-1 .goal-icon {
   background: #332d3d;
   color: #b4a1ca;
   border-color: #3c3548;
 }
-:root[data-theme="dark"] .goal-color-2 .goal-icon {
+:root[data-theme='dark'] .goal-color-2 .goal-icon {
   background: #3c3829;
   color: #c6b88f;
 }
-:root[data-theme="dark"] .summary-icon.expense {
+:root[data-theme='dark'] .summary-icon.expense {
   background: #38362a;
   color: #b8ab8d;
 }
@@ -3828,7 +3791,7 @@ textarea {
   max-width: 720px;
 }
 .welcome-card h2 {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.8px;
@@ -3900,7 +3863,7 @@ textarea {
   padding: 8px 0;
 }
 .transaction-icon {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 13px;
   font-weight: 650;
 }
@@ -4021,7 +3984,7 @@ form > .danger-button.full-width {
 }
 .currency-symbol {
   width: 22px;
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-size: 18px;
   font-weight: 600;
   text-align: center;
@@ -4097,15 +4060,6 @@ form > .danger-button.full-width {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.goal-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.goals-empty {
-  border: 1px dashed var(--border-strong);
-  border-radius: 10px;
 }
 .add-account-link {
   color: var(--text-secondary);

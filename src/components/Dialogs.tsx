@@ -30,18 +30,17 @@ import { TransactionDetail, TransactionIcon } from './Transactions';
 import { TransactionForm } from './TransactionForm';
 import { AccountForm } from './AccountForm';
 import { BudgetForm, CategoryForm, CategoryManager } from './CategoryForms';
-import { ContributeForm, GoalForm } from './GoalForms';
+import { SavingForm } from './SavingForm';
 import { METRIC_LABELS, type Metric } from './metrics';
 
 export type ModalState =
   | { type: 'transaction'; id: string }
-  | { type: 'transaction-form'; id?: string; accountId?: string }
+  | { type: 'transaction-form'; id?: string; accountId?: string; category?: string }
   | { type: 'account-form'; id?: string }
   | { type: 'categories' }
   | { type: 'category-form'; id?: string; kind?: CategoryKind }
   | { type: 'budget'; categoryId: string }
-  | { type: 'goal-form'; id?: string }
-  | { type: 'contribute'; goalId: string }
+  | { type: 'saving-form'; id?: string }
   | { type: 'metric'; metric: Metric }
   | { type: 'search' | 'settings' | 'help' };
 
@@ -60,7 +59,7 @@ type Props = {
   onDeleteAll: () => void;
 };
 
-function titleFor(modal: ModalState, workspace: Workspace) {
+function titleFor(modal: ModalState) {
   switch (modal.type) {
     case 'transaction':
       return 'Transaction details';
@@ -74,10 +73,8 @@ function titleFor(modal: ModalState, workspace: Workspace) {
       return modal.id ? 'Edit category' : 'Add a category';
     case 'budget':
       return 'Monthly budget';
-    case 'goal-form':
-      return modal.id ? 'Edit goal' : 'What are you saving for?';
-    case 'contribute':
-      return workspace.goals.find(g => g.id === modal.goalId)?.name ?? 'Savings goal';
+    case 'saving-form':
+      return modal.id ? 'Edit deposit' : 'Record a deposit';
     case 'metric':
       return METRIC_LABELS[modal.metric];
     case 'search':
@@ -155,6 +152,7 @@ export function DashboardDialog(props: Props) {
             workspace={workspace}
             transactionId={modal.id}
             defaultAccountId={modal.accountId}
+            defaultCategoryId={modal.category}
             onSaved={done}
             onAddAccount={() => onModal({ type: 'account-form' })}
           />
@@ -180,10 +178,15 @@ export function DashboardDialog(props: Props) {
         );
       case 'budget':
         return <BudgetForm workspace={workspace} categoryId={modal.categoryId} onSaved={done} />;
-      case 'goal-form':
-        return <GoalForm workspace={workspace} goalId={modal.id} onSaved={done} />;
-      case 'contribute':
-        return <ContributeForm workspace={workspace} goalId={modal.goalId} onSaved={done} />;
+      case 'saving-form':
+        return (
+          <SavingForm
+            workspace={workspace}
+            savingId={modal.id}
+            onSaved={done}
+            onAddAccount={() => onModal({ type: 'account-form' })}
+          />
+        );
       case 'metric':
         return <MetricDetail {...props} metric={modal.metric} />;
       case 'search':
@@ -195,7 +198,7 @@ export function DashboardDialog(props: Props) {
     }
   })();
   return (
-    <Dialog title={titleFor(modal, workspace)} onClose={onClose} wide={modal.type === 'search'}>
+    <Dialog title={titleFor(modal)} onClose={onClose} wide={modal.type === 'search'}>
       {content}
     </Dialog>
   );

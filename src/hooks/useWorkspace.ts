@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import {
+  newId,
   sortTransactions,
   type Account,
   type Category,
-  type Goal,
+  type SavingFrequency,
   type Transaction,
 } from '../data';
 import {
@@ -12,7 +13,6 @@ import {
   freshCategories,
   validateAccounts,
   validateCategories,
-  validateGoals,
   validateSettings,
   validateTransactions,
   withAddedCategories,
@@ -48,7 +48,6 @@ export function useWorkspace() {
     [],
     validateTransactions
   );
-  const [goals, setGoals] = useStoredState<Goal[]>(STORAGE_KEYS.goals, [], validateGoals);
 
   // Categories added in a later version appear once for existing workspaces. The helper returns
   // the same array when nothing is missing, so this settles after a single pass.
@@ -61,7 +60,6 @@ export function useWorkspace() {
     accounts,
     categories,
     transactions,
-    goals,
 
     updateSettings(patch: Partial<Settings>) {
       setSettings(current => ({ ...current, ...patch }));
@@ -120,17 +118,29 @@ export function useWorkspace() {
       });
     },
 
-    saveGoal(goal: Goal) {
-      setGoals(current => upsert(current, goal));
-    },
-    deleteGoal(id: string) {
-      setGoals(current => current.filter(goal => goal.id !== id));
-    },
-    contribute(id: string, amount: number) {
-      setGoals(current =>
-        current.map(goal =>
-          goal.id === id ? { ...goal, saved: Math.max(0, goal.saved + amount) } : goal
-        )
+    /** Records a deposit into savings or DPS. The money leaves the source account. */
+    saveSaving(input: {
+      id?: string;
+      date: string;
+      name: string;
+      amount: number;
+      accountId: string;
+      frequency: SavingFrequency;
+      note?: string;
+    }) {
+      const saving: Transaction = {
+        id: input.id ?? newId('txn'),
+        date: input.date,
+        name: input.name,
+        amount: -Math.abs(input.amount),
+        kind: 'saving',
+        accountId: input.accountId,
+        categoryId: null,
+        frequency: input.frequency,
+      };
+      if (input.note?.trim()) saving.note = input.note.trim();
+      setTransactions(current =>
+        sortTransactions([...current.filter(t => t.id !== saving.id), saving])
       );
     },
 
@@ -139,14 +149,12 @@ export function useWorkspace() {
       setAccounts(data.accounts);
       setCategories(data.categories);
       setTransactions(sortTransactions(data.transactions));
-      setGoals(data.goals);
     },
-    /** Deletes every account, transaction and goal. Settings are kept. */
+    /** Deletes every account, transaction and saving on this device. Settings are kept. */
     clearData() {
       setAccounts([]);
       setCategories(freshCategories());
       setTransactions([]);
-      setGoals([]);
     },
   };
 }

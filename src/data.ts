@@ -24,7 +24,24 @@ export type Category = {
   budget: number;
 };
 
-export type TransactionKind = 'income' | 'expense' | 'transfer';
+/**
+ * Savings deposits move money out of an account into a savings/DPS scheme. They reduce the
+ * account balance and appear on the Overview, but never count as income or spending.
+ */
+export type TransactionKind = 'income' | 'expense' | 'transfer' | 'saving';
+
+export type SavingFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'one-off';
+export const SAVING_FREQUENCIES: { id: SavingFrequency; label: string; perMonth: number }[] = [
+  { id: 'weekly', label: 'Weekly', perMonth: 52 / 12 },
+  { id: 'monthly', label: 'Monthly', perMonth: 1 },
+  { id: 'quarterly', label: 'Quarterly', perMonth: 1 / 3 },
+  { id: 'yearly', label: 'Yearly', perMonth: 1 / 12 },
+  { id: 'one-off', label: 'One-off', perMonth: 0 },
+];
+export const SAVING_FREQUENCY_IDS = SAVING_FREQUENCIES.map(f => f.id);
+export const frequencyLabel = (id: SavingFrequency) =>
+  SAVING_FREQUENCIES.find(f => f.id === id)?.label ?? 'One-off';
+
 export type Transaction = {
   id: string;
   date: string;
@@ -37,10 +54,11 @@ export type Transaction = {
   categoryId: string | null;
   /** Shared by the two legs of a transfer between accounts. */
   transferId?: string;
+  /** Present on savings deposits only. */
+  frequency?: SavingFrequency;
   note?: string;
 };
 
-export type Goal = { id: string; name: string; target: number; saved: number };
 export type DateRange = { start: string; end: string };
 
 export const ACCOUNT_TYPES: Record<AccountType, { label: string; liability: boolean }> = {
@@ -371,6 +389,7 @@ export function findCategory(categories: Category[], id: string | null) {
 /** The label shown for a transaction's category ("Transfer" / "Uncategorized" included). */
 export function categoryLabel(categories: Category[], transaction: Transaction) {
   if (transaction.kind === 'transfer') return 'Transfer';
+  if (transaction.kind === 'saving') return 'Savings';
   return findCategory(categories, transaction.categoryId)?.name ?? UNCATEGORIZED.name;
 }
 
@@ -427,6 +446,63 @@ export function makeTransfer(input: {
 }
 
 /* ------------------------------------------------------------------ */
+/* Savings / DPS                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Deposits into savings or DPS inside the range; they are never income or spending. */
+export function getSavings(transactions: Transaction[], range: DateRange, accountId: string) {
+  return filterTransactions(transactions, range, accountId).filter(t => t.kind === 'saving');
+}
+
+/**
+ * Total set aside, number of deposits, and what the chosen frequencies amount to per month.
+ * One-off deposits do not contribute to the monthly expectation.
+ */
+export function savingsSummary(deposits: Transaction[]) {
+  let total = 0;
+  let expectedMonthly = 0;
+  for (const deposit of deposits) {
+    const value = Math.abs(deposit.amount);
+    total += value;
+    const frequency = SAVING_FREQUENCIES.find(f => f.id === deposit.frequency);
+    if (frequency) expectedMonthly += value * frequency.perMonth;
+  }
+  return { total, count: deposits.length, expectedMonthly: Math.round(expectedMonthly) };
+}
+
+/**
+ * Totals for one category inside the range, plus a monthly series for the trend line.
+ * Used by the Donation and loan pages.
+ */
+export function categorySummary(
+  transactions: Transaction[],
+  categories: Category[],
+  range: DateRange,
+  accountId: string,
+  categoryId: string
+) {
+  const matching = filterTransactions(transactions, range, accountId).filter(
+    t => t.kind !== 'transfer' && t.kind !== 'saving' && t.categoryId === categoryId
+  );
+  const isIncome = findCategory(categories, categoryId)?.kind === 'income';
+  let total = 0;
+  const buckets = new Map<string, number>();
+  for (const t of matching) {
+    total += Math.abs(t.amount);
+    const key = t.date.slice(0, 7);
+    buckets.set(key, (buckets.get(key) ?? 0) + Math.abs(t.amount));
+  }
+  const series = [...buckets.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([month, amount]) => ({
+      month,
+      label: parseDate(`${month}-01`).toLocaleDateString('en-US', { month: 'short' }),
+      amount,
+    }));
+  return { total, count: matching.length, series, isIncome };
+}
+
+/* ------------------------------------------------------------------ */
 /* Files: CSV export / import                                          */
 /* ------------------------------------------------------------------ */
 
@@ -445,6 +521,7 @@ const TYPE_LABELS: Record<TransactionKind, string> = {
   income: 'Income',
   expense: 'Expense',
   transfer: 'Transfer',
+  saving: 'Saving',
 };
 
 /** Prevents text that starts like a formula from running when opened in a spreadsheet. */

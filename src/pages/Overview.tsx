@@ -6,14 +6,13 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
-  Download,
   Leaf,
   PiggyBank,
   Plus,
   Upload,
   Wallet,
 } from 'lucide-react';
-import { getBalanceSeries, getCashFlow, rangeLabel } from '../data';
+import { getBalanceSeries, getCashFlow } from '../data';
 import { BalanceChart, CashFlowChart, Sparkline, SpendingChart } from '../components/Charts';
 import { TransactionsTable } from '../components/Transactions';
 import { METRIC_LABELS } from '../components/metrics';
@@ -152,12 +151,8 @@ function KpiGrid({
   );
 }
 
-export function OverviewPage(
-  props: PageProps & { report?: boolean; onDownload: () => void; onImport: () => void }
-) {
-  const { workspace, range, account, filtered, summary, hasComparison, openModal, navigate } =
-    props;
-  const { format } = useMoney();
+export function OverviewPage(props: PageProps & { onDownload: () => void; onImport: () => void }) {
+  const { workspace, range, account, filtered, hasComparison, openModal, navigate } = props;
   const { transactions, accounts, categories } = workspace;
   if (!accounts.length) return <Welcome onAddAccount={() => openModal({ type: 'account-form' })} />;
   const chartProps = { transactions, accounts, range, account };
@@ -196,53 +191,17 @@ export function OverviewPage(
           onCategory={props.selectCategory}
         />
       </div>
-      {!props.report ? (
-        <div className="secondary-grid">
-          <CashFlowChart transactions={transactions} range={range} account={account} />
-          <TransactionsTable
-            transactions={filtered}
-            accounts={accounts}
-            categories={categories}
-            onSelect={transaction => openModal({ type: 'transaction', id: transaction.id })}
-            onViewAll={() => navigate('Transactions')}
-          />
-        </div>
-      ) : (
-        <div className="report-bottom-grid">
-          <CashFlowChart transactions={transactions} range={range} account={account} />
-          <section className="report-summary">
-            <span className="report-icon">
-              <Leaf size={25} />
-            </span>
-            <div className="eyebrow">YOUR PERIOD IN PERSPECTIVE</div>
-            <h2>
-              {summary.net >= 0
-                ? "You're making room for more."
-                : 'A little awareness goes a long way.'}
-            </h2>
-            <p>
-              {summary.income === 0 && summary.expenses === 0
-                ? 'There is no income or spending recorded in this period yet.'
-                : summary.net >= 0
-                  ? `You kept ${format(summary.net)} this period. That's ${summary.savings.toFixed(1)}% of everything you earned.`
-                  : `You spent ${format(-summary.net)} more than you earned this period. Your budgets are a good place to find some breathing room.`}
-            </p>
-            <button className="button primary" onClick={props.onDownload}>
-              <Download size={16} />
-              Download your transactions
-            </button>
-            <small>
-              {filtered.length} transactions across{' '}
-              {account === 'all'
-                ? `${accounts.length} account${accounts.length === 1 ? '' : 's'}`
-                : '1 account'}
-              <span />
-              {rangeLabel(range)}
-            </small>
-          </section>
-        </div>
-      )}
-      {!props.report && transactions.length > 0 && filtered.length === 0 && (
+      <div className="secondary-grid">
+        <CashFlowChart transactions={transactions} range={range} account={account} />
+        <TransactionsTable
+          transactions={filtered}
+          accounts={accounts}
+          categories={categories}
+          onSelect={transaction => openModal({ type: 'transaction', id: transaction.id })}
+          onViewAll={() => navigate('Transactions')}
+        />
+      </div>
+      {transactions.length > 0 && filtered.length === 0 && (
         <p className="period-hint">
           Nothing recorded between these dates.{' '}
           <button className="text-button" onClick={() => navigate('Transactions')}>

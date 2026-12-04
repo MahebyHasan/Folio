@@ -4,12 +4,13 @@ import {
   ADDED_CATEGORY_IDS,
   CATEGORY_COLORS,
   DEFAULT_CATEGORIES,
+  SAVING_FREQUENCY_IDS,
   isValidDate,
   newId,
   type Account,
   type AccountType,
   type Category,
-  type Goal,
+  type SavingFrequency,
   type Transaction,
 } from './data';
 import { isCurrency, isMinorAmount, type CurrencyCode } from './money';
@@ -25,18 +26,24 @@ export const STORAGE_KEYS = {
   accounts: 'folio-accounts',
   categories: 'folio-categories',
   transactions: 'folio-transactions-v3',
-  goals: 'folio-goals-v3',
 } as const;
-/** Keys written by the old demo version. Their sample data is removed on first start. */
+/** Keys written by older versions. Their data is cleaned up on first start. */
 export const LEGACY_KEYS = {
   theme: 'folio-theme',
   name: 'folio-name',
-  others: ['folio-transactions', 'folio-transactions-v2', 'folio-goals', 'folio-budgets'],
+  others: [
+    'folio-transactions',
+    'folio-transactions-v2',
+    'folio-goals',
+    'folio-budgets',
+    'folio-goals-v3',
+  ],
 } as const;
 const LEGACY_DEMO_NAME = 'Alex Morgan';
 const APP_PREFIX = 'folio-';
 export const RECOVERY_PREFIX = 'folio-recovery:';
-export const BACKUP_SCHEMA = 2;
+/** Bumped to 3 when savings goals were replaced by savings deposits. */
+export const BACKUP_SCHEMA = 3;
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
 export type Theme = 'light' | 'dark';
@@ -48,7 +55,6 @@ export type AppData = {
   accounts: Account[];
   categories: Category[];
   transactions: Transaction[];
-  goals: Goal[];
 };
 /** A validated value plus the number of entries that had to be skipped or repaired. */
 export type Validated<T> = { value: T; issues: number };
@@ -102,7 +108,8 @@ function toCategory(value: unknown, index: number): Category | null {
 
 function toTransaction(value: unknown): Transaction | null {
   if (!isRecord(value)) return null;
-  const { id, date, name, amount, kind, accountId, categoryId, transferId, note } = value;
+  const { id, date, name, amount, kind, accountId, categoryId, transferId, frequency, note } =
+    value;
   if (
     !isText(id) ||
     !isValidDate(date) ||
@@ -112,7 +119,8 @@ function toTransaction(value: unknown): Transaction | null {
     !isText(accountId) ||
     (kind === 'income' && amount < 0) ||
     (kind === 'expense' && amount > 0) ||
-    (kind !== 'income' && kind !== 'expense' && kind !== 'transfer')
+    (kind === 'saving' && amount > 0) ||
+    (kind !== 'income' && kind !== 'expense' && kind !== 'transfer' && kind !== 'saving')
   ) {
     return null;
   }
@@ -123,29 +131,16 @@ function toTransaction(value: unknown): Transaction | null {
     amount,
     kind,
     accountId,
-    categoryId: kind !== 'transfer' && isText(categoryId) ? categoryId : null,
+    categoryId: kind !== 'transfer' && kind !== 'saving' && isText(categoryId) ? categoryId : null,
   };
   const linked = optionalText(transferId);
   if (kind === 'transfer' && linked) transaction.transferId = linked;
+  if (kind === 'saving' && SAVING_FREQUENCY_IDS.includes(frequency as SavingFrequency)) {
+    transaction.frequency = frequency as SavingFrequency;
+  }
   const text = optionalText(note);
   if (text) transaction.note = text;
   return transaction;
-}
-
-function toGoal(value: unknown): Goal | null {
-  if (!isRecord(value)) return null;
-  const { id, name, target, saved } = value;
-  if (
-    !isText(id) ||
-    !isText(name) ||
-    !isMinorAmount(target) ||
-    target <= 0 ||
-    !isMinorAmount(saved) ||
-    saved < 0
-  ) {
-    return null;
-  }
-  return { id, name: name.trim(), target, saved };
 }
 
 /** Validates a list item by item; duplicate ids are replaced so React keys stay unique. */
@@ -180,7 +175,6 @@ export const validateCategories: Validator<Category[]> = value =>
   validateList(value, toCategory, 'cat');
 export const validateTransactions: Validator<Transaction[]> = value =>
   validateList(value, toTransaction, 'txn');
-export const validateGoals: Validator<Goal[]> = value => validateList(value, toGoal, 'goal');
 
 /** Each setting falls back to its default on its own, so one bad field does not reset all. */
 export const validateSettings: Validator<Settings> = value => {
@@ -369,7 +363,8 @@ export function parseBackup(text: string, current: AppData): BackupResult {
   if (typeof parsed.schema !== 'number' || parsed.schema > BACKUP_SCHEMA) {
     return { ok: false, error: 'This backup was made by a newer version of Folio.' };
   }
-  if (parsed.schema < BACKUP_SCHEMA) {
+  // Schema 2 files still restore; their savings-goal section is simply no longer used.
+  if (parsed.schema < 2) {
     return {
       ok: false,
       error: 'This backup comes from the old demo version and cannot be restored.',
@@ -388,9 +383,8 @@ export function parseBackup(text: string, current: AppData): BackupResult {
     return { ok: false, error: 'This backup does not contain readable accounts and transactions.' };
   }
   const categories = validateCategories(source.categories);
-  const goals = validateGoals(source.goals);
   const settings = validateSettings(source.settings);
-  const issues = [accounts, transactions, categories, goals].reduce(
+  const issues = [accounts, transactions, categories].reduce(
     (sum, section) => sum + (section ? section.issues : 0),
     0
   );
@@ -401,7 +395,6 @@ export function parseBackup(text: string, current: AppData): BackupResult {
         accounts: accounts.value,
         transactions: transactions.value,
         categories: categories ? categories.value : current.categories,
-        goals: goals ? goals.value : current.goals,
         settings: settings ? settings.value : current.settings,
       },
       exportedAt:

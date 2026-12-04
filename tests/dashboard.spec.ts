@@ -470,27 +470,52 @@ test.describe('with recorded data', () => {
     await expect(accountBalance(page, 'City Bank')).toHaveText('৳1,25,000.00');
   });
 
-  test('savings goals can be created, funded, withdrawn and deleted', async ({ page }) => {
-    await navigate(page, 'Savings goals');
-    await expect(page.getByText('No savings goals yet')).toBeVisible();
-    await page.getByRole('button', { name: 'New goal' }).click();
-    await page.getByLabel('Goal name').fill('Emergency fund');
-    await page.getByLabel('Target (৳)').fill('100000');
-    await dialog(page).getByRole('button', { name: 'Add goal' }).click();
-    const goal = page.locator('.goal-item').filter({ hasText: 'Emergency fund' });
-    await goal.getByRole('button', { name: 'Add or take out' }).click();
-    await page.getByLabel('Amount (৳)').fill('30000');
-    await dialog(page).getByRole('button', { name: 'Add to your goal' }).click();
-    await expect(goal.locator('.goal-percent')).toHaveText('30% of the way there');
-    await goal.getByRole('button', { name: 'Add or take out' }).click();
-    await dialog(page).getByRole('button', { name: 'Take out' }).first().click();
-    await page.getByLabel('Amount (৳)').fill('5000');
-    await dialog(page).locator('form').getByRole('button', { name: 'Take out' }).last().click();
-    await expect(goal.locator('.goal-amount strong')).toHaveText('৳25,000');
-    await goal.getByRole('button', { name: 'Edit Emergency fund' }).click();
-    await dialog(page).getByRole('button', { name: 'Delete goal' }).click();
-    await confirmDeletion(page);
-    await expect(page.locator('.goal-item')).toHaveCount(0);
+  test('the sidebar offers savings and the category pages, without goals or reports', async ({
+    page,
+  }) => {
+    const nav = page.locator('.sidebar .nav-item');
+    for (const name of ['Savings / DPS', 'Donation', 'Given Loan', 'Received Loan']) {
+      await expect(nav.filter({ hasText: name })).toHaveCount(1);
+    }
+    await expect(nav.filter({ hasText: 'Savings goals' })).toHaveCount(0);
+    await expect(nav.filter({ hasText: 'Reports' })).toHaveCount(0);
+  });
+
+  test('a savings deposit lowers the balance without counting as spending', async ({ page }) => {
+    await expect(kpis(page)).toHaveText(['৳1,15,449.50', '৳60,000.00', '৳26,550.50', '55.7%']);
+
+    await navigate(page, 'Savings / DPS');
+    await page.getByRole('button', { name: 'Add a deposit' }).click();
+    await page.getByLabel('Scheme or purpose').fill('DPS 2026');
+    await page.getByLabel('Amount (৳)').fill('10000');
+    await dialog(page).getByRole('button', { name: 'Record deposit' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    // The deposit shows on the savings page...
+    await expect(page.locator('.section-intro h2')).toHaveText('৳10,000.00');
+    await expect(page.locator('tbody')).toContainText('DPS 2026');
+
+    // ...lowers the total balance, but income, expenses and the savings rate are untouched.
+    await navigate(page, 'Overview');
+    await expect(kpis(page)).toHaveText(['৳1,05,449.50', '৳60,000.00', '৳26,550.50', '55.7%']);
+  });
+
+  test('the donation and loan pages show only their own category', async ({ page }) => {
+    await navigate(page, 'Donation');
+    await expect(page.locator('h1')).toHaveText('Giving, made simple.');
+    await expect(page.locator('.table-empty')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add donation' }).click();
+    await page.getByLabel('Description').fill('Flood relief');
+    await page.getByLabel('Amount (৳)').fill('1500');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(page.locator('.section-intro h2')).toHaveText('৳1,500.00');
+    await expect(page.locator('tbody')).toContainText('Flood relief');
+    await expect(page.locator('tbody tr')).toHaveCount(1);
+
+    // A donation must not appear on the given-loan page.
+    await navigate(page, 'Given Loan');
+    await expect(page.locator('.table-empty')).toBeVisible();
   });
 
   test('currency, theme and name are saved', async ({ page }) => {
@@ -546,7 +571,7 @@ test.describe('with recorded data', () => {
     expect(download.suggestedFilename()).toBe('folio-backup-2026-05-20.json');
     const backupPath = (await download.path())!;
     const backup = JSON.parse(await readFile(backupPath, 'utf8'));
-    expect(backup).toMatchObject({ app: 'folio', schema: 2 });
+    expect(backup).toMatchObject({ app: 'folio', schema: 3 });
     expect(backup.data.transactions).toHaveLength(TRANSACTIONS.length);
     expect(backup.data.accounts).toHaveLength(3);
 
