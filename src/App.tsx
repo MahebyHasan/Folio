@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   ArrowDownLeft,
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
   ChartNoAxesCombined,
@@ -59,6 +60,7 @@ import {
   type Theme,
 } from './storage';
 import { useWorkspace } from './hooks/useWorkspace';
+import { useNavigation } from './hooks/useNavigation';
 import { CurrencyContext } from './hooks/useMoney';
 import { AccountIcon, Logo } from './components/UI';
 import { useConfirm } from './components/confirmContext';
@@ -139,15 +141,18 @@ export default function App() {
   const confirm = useConfirm();
   const { settings, accounts, categories, transactions } = workspace;
   const today = todayISO();
-  const [page, setPage] = useState<Page>('Overview');
+  // Page, category filter and account filter live in browser history, so Back works everywhere and
+  // every screen has a reload-safe URL.
+  const nav = useNavigation();
+  const page = nav.page;
+  const categoryFilter = nav.categoryFilter;
+  const selectedAccount = nav.account;
   const [range, setRange] = useState<DateRange>(() => thisMonth(todayISO()));
   const [draftRange, setDraftRange] = useState<DateRange>(range);
-  const [selectedAccount, setSelectedAccount] = useState('all');
   const [popover, setPopover] = useState<'date' | 'account' | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toast, setToast] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
   // True only while the browser is preparing a print, so the report is mounted just in time.
   const [printing, setPrinting] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -265,16 +270,17 @@ export default function App() {
   }, []);
 
   function navigate(next: Page) {
-    setPage(next);
+    nav.go({ page: next });
     setMobileNav(false);
     setPopover(null);
-    setCategoryFilter('all');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function selectCategory(categoryId: string) {
-    setPage('Transactions');
-    setCategoryFilter(categoryId);
+    nav.go({ page: 'Transactions', categoryFilter: categoryId });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function selectAccount(accountId: string) {
+    nav.go({ account: accountId });
   }
   /**
    * Mounts the report, lets the browser lay it out, then opens the print dialog. The report stays
@@ -385,7 +391,7 @@ export default function App() {
     });
     if (!confirmed) return;
     workspace.replaceAll(data);
-    setSelectedAccount('all');
+    nav.go({ account: 'all' }, { replace: true });
     setModal(null);
     setToast(`Backup restored. ${data.transactions.length} transactions are back in place.`);
   }
@@ -405,7 +411,7 @@ export default function App() {
     });
     if (!confirmed) return;
     workspace.clearData();
-    setSelectedAccount('all');
+    nav.go({ account: 'all' }, { replace: true });
     setModal(null);
     navigate('Overview');
     setToast('All data deleted. You are starting fresh.');
@@ -422,7 +428,7 @@ export default function App() {
     openModal: setModal,
     navigate,
     selectCategory,
-    selectAccount: setSelectedAccount,
+    selectAccount,
   };
 
   return (
@@ -492,7 +498,7 @@ export default function App() {
                   key={a.id}
                   aria-pressed={account === a.id}
                   onClick={() => {
-                    setSelectedAccount(account === a.id ? 'all' : a.id);
+                    selectAccount(account === a.id ? 'all' : a.id);
                     setMobileNav(false);
                   }}
                   title={account === a.id ? 'Show all accounts' : `Show only ${a.name}`}
@@ -562,6 +568,16 @@ export default function App() {
                 >
                   <Menu size={20} />
                 </button>
+                {nav.canGoBack && (
+                  <button
+                    className="icon-button breadcrumb-back"
+                    onClick={nav.back}
+                    aria-label="Go back"
+                    title="Back"
+                  >
+                    <ArrowLeft size={16} />
+                  </button>
+                )}
                 <span className="breadcrumb-workspace">Workspace</span>
                 <ChevronRight className="breadcrumb-chevron" size={13} />
                 <strong>{page}</strong>
@@ -725,7 +741,7 @@ export default function App() {
                             <button
                               className={account === 'all' ? 'selected-account' : ''}
                               onClick={() => {
-                                setSelectedAccount('all');
+                                nav.go({ account: 'all' }, { replace: true });
                                 setPopover(null);
                               }}
                             >
@@ -743,7 +759,7 @@ export default function App() {
                                 key={a.id}
                                 className={account === a.id ? 'selected-account' : ''}
                                 onClick={() => {
-                                  setSelectedAccount(a.id);
+                                  selectAccount(a.id);
                                   setPopover(null);
                                 }}
                               >
@@ -820,7 +836,7 @@ export default function App() {
                   <TransactionsPage
                     {...pageProps}
                     categoryFilter={categoryFilter}
-                    onClearCategory={() => setCategoryFilter('all')}
+                    onClearCategory={() => nav.go({ categoryFilter: 'all' }, { replace: true })}
                   />
                 )}
                 {page === 'Accounts' && <AccountsPage {...pageProps} />}

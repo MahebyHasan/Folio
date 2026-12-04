@@ -753,6 +753,43 @@ test.describe('with recorded data', () => {
     await expect(html).toHaveAttribute('data-theme', 'light');
   });
 
+  test('browser Back returns from a category drill-down', async ({ page }) => {
+    await page.locator('.category-legend button').filter({ hasText: 'Groceries' }).click();
+    await expect(page.locator('h1')).toHaveText('Every move, made clear.');
+    await expect(page).toHaveURL(/category=cat-groceries/);
+
+    await page.goBack();
+    await expect(page.locator('h1')).toHaveText('Your money, at a glance.');
+  });
+
+  test('the in-app back button appears only after navigating', async ({ page }) => {
+    const back = page.getByRole('button', { name: 'Go back' });
+    // The landing screen has nothing to go back to.
+    await expect(back).toHaveCount(0);
+
+    await navigate(page, 'Transactions');
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(page.locator('h1')).toHaveText('Your money, at a glance.');
+    await expect(back).toHaveCount(0);
+  });
+
+  test('a reload restores the screen from the URL', async ({ page }) => {
+    await navigate(page, 'Budgets');
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText('A little plan. More possibility.');
+  });
+
+  test('opening Transactions from the sidebar clears a stale category filter', async ({ page }) => {
+    await page.locator('.category-legend button').filter({ hasText: 'Groceries' }).click();
+    await expect(page.locator('.count-label').first()).toHaveText('1');
+
+    await navigate(page, 'Overview');
+    await navigate(page, 'Transactions');
+    await expect(page.locator('.count-label').first()).toHaveText('9');
+    await expect(page).not.toHaveURL(/category=/);
+  });
+
   test('currency, theme and name are saved', async ({ page }) => {
     await page.getByRole('button', { name: 'Open settings' }).click();
     await page.getByLabel('Your name').fill('Karim Uddin');

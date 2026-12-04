@@ -568,6 +568,15 @@ body,
   color: var(--text-faint);
   white-space: nowrap;
 }
+/* Sits beside the mobile menu button and only appears once there is somewhere to go back to. */
+.breadcrumb-back {
+  margin-right: -6px;
+  color: var(--text-secondary);
+}
+.breadcrumb-back:hover {
+  color: var(--text);
+  background: var(--hover);
+}
 .breadcrumbs strong {
   font-weight: 550;
   color: var(--text);
