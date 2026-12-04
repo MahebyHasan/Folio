@@ -332,6 +332,24 @@ describe('categorySummary', () => {
 });
 
 describe('spendingTrendByCategory', () => {
+  it('buckets by day for short ranges so the line always has shape', () => {
+    const week = { start: '2026-05-01', end: '2026-05-07' };
+    expect(spendingTrendByCategory(transactions, categories, week, 'all').buckets).toHaveLength(7);
+    const oneDay = { start: '2026-05-03', end: '2026-05-03' };
+    expect(spendingTrendByCategory(transactions, categories, oneDay, 'all').buckets).toHaveLength(
+      1
+    );
+  });
+
+  it('buckets by week for a month and by month for a quarter', () => {
+    const month = { start: '2026-05-01', end: '2026-05-31' };
+    const quarter = { start: '2026-01-01', end: '2026-03-31' };
+    expect(spendingTrendByCategory(transactions, categories, month, 'all').buckets).toHaveLength(5);
+    expect(spendingTrendByCategory(transactions, categories, quarter, 'all').buckets).toHaveLength(
+      3
+    );
+  });
+
   it('buckets spending into one line per category', () => {
     const trend = spendingTrendByCategory(transactions, categories, may, 'all');
     // May 2026 is 31 days, which buckets into 5 weeks.

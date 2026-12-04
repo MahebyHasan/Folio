@@ -455,12 +455,20 @@ export function spendingTrendByCategory(
   maxSeries = 5
 ): SpendingTrend {
   const days = daysInRange(range);
+  // Short ranges bucket per day so the line always has shape: a single weekly bucket would draw a
+  // lone point, which Recharts cannot join into a line and therefore renders as an empty plot.
   const monthly = days > 63;
+  const daily = days <= 14;
+  const keyFor = (date: string, offset: number) => {
+    if (monthly) return date.slice(0, 7);
+    if (daily) return date;
+    return String(Math.floor(offset / 7));
+  };
   const buckets: SpendingTrendBucket[] = [];
   const bucketIndex = new Map<string, number>();
   for (let day = 0; day < days; day += 1) {
     const date = addDays(range.start, day);
-    const key = monthly ? date.slice(0, 7) : String(Math.floor(day / 7));
+    const key = keyFor(date, day);
     if (bucketIndex.has(key)) continue;
     bucketIndex.set(key, buckets.length);
     buckets.push({
@@ -470,7 +478,9 @@ export function spendingTrendByCategory(
         : formatDate(date, { month: 'short', day: 'numeric' }),
       fullLabel: monthly
         ? parseDate(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-        : `Week of ${formatDate(date, { month: 'short', day: 'numeric' })}`,
+        : daily
+          ? formatDate(date)
+          : `Week of ${formatDate(date, { month: 'short', day: 'numeric' })}`,
     });
   }
 
@@ -481,7 +491,7 @@ export function spendingTrendByCategory(
     if (t.kind !== 'expense') continue;
     const id = findCategory(categories, t.categoryId)?.id ?? UNCATEGORIZED.id;
     const offset = daysInRange({ start: range.start, end: t.date }) - 1;
-    const index = bucketIndex.get(monthly ? t.date.slice(0, 7) : String(Math.floor(offset / 7)));
+    const index = bucketIndex.get(keyFor(t.date, offset));
     if (index === undefined) continue;
     const value = -t.amount;
     totals.set(id, (totals.get(id) ?? 0) + value);

@@ -408,14 +408,14 @@ export function SpendingTrendChart({
     for (const series of trend.series) row[series.id] = series.values[index] ?? 0;
     return row;
   });
-  const singlePoint = data.length === 1;
+  const singlePoint = data.length < 2;
 
   return (
-    <section className="panel spending-trend-panel" aria-label="Spending over time chart">
+    <section className="panel spending-trend-panel" aria-label="Spending by category chart">
       <div className="panel-heading">
         <div>
-          <h2>Spending over time</h2>
-          <p>How each category moved through this period.</p>
+          <h2>Spending by category</h2>
+          <p>How each category&apos;s spending moved through this period.</p>
         </div>
         <span
           className="heading-info"
@@ -486,6 +486,12 @@ export function SpendingTrendChart({
               );
             })}
           </div>
+          {data.length === 1 && (
+            <p className="spending-trend-hint">
+              This period is a single day, so each category shows one point. Widen the date range to
+              see a trend.
+            </p>
+          )}
         </>
       ) : (
         <div className="table-empty">

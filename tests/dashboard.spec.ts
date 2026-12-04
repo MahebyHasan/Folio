@@ -795,7 +795,7 @@ test.describe('with recorded data', () => {
   }) => {
     const panel = page.locator('.spending-trend-panel');
     await expect(panel).toBeVisible();
-    await expect(panel).toContainText('Spending over time');
+    await expect(panel).toContainText('Spending by category');
     await expect(panel).toContainText('Groceries');
     await expect(panel).toContainText('Dining out');
 
@@ -812,6 +812,22 @@ test.describe('with recorded data', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(await panel.locator('.recharts-line').count()).toBe(lines);
+  });
+
+  test('a short date range still draws the trend lines', async ({ page }) => {
+    // The app opens on "This month"; on an early day that is a very short range, which used to
+    // collapse into a single weekly bucket and render as an empty plot.
+    const panel = page.locator('.spending-trend-panel');
+    await expect(panel).toContainText('Spending by category');
+    expect(await panel.locator('.recharts-line-curve').count()).toBeGreaterThan(0);
+
+    // A one-day range that DOES contain spending explains itself rather than showing a blank chart.
+    await page.locator('.date-filter').click();
+    await page.getByLabel('From', { exact: true }).fill('2026-05-06');
+    await page.getByLabel('To', { exact: true }).fill('2026-05-06');
+    await page.getByRole('button', { name: 'Apply date range' }).click();
+    await expect(panel).toContainText('single day');
+    expect(await panel.locator('.recharts-line').count()).toBeGreaterThan(0);
   });
 
   test('the spending trend shows an empty state when nothing was spent', async ({ page }) => {

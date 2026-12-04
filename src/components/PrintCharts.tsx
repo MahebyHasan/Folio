@@ -206,7 +206,7 @@ export function PrintSpendingTrendChart({
   return (
     <figure className="print-chart print-chart-trend">
       <figcaption>
-        <strong>Spending over time</strong>
+        <strong>Spending by category</strong>
         <span>One line per category</span>
       </figcaption>
       <LineChart

@@ -1191,6 +1191,12 @@ h1 {
   border-radius: 2px;
   flex-shrink: 0;
 }
+.spending-trend-hint {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.6;
+}
 @media (max-width: 768px) {
   .spending-trend-chart {
     height: 170px;
