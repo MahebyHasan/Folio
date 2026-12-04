@@ -21,6 +21,7 @@ import {
   PhoneIncoming,
   PiggyBank,
   Plus,
+  Printer,
   Search,
   Settings2,
   ShieldCheck,
@@ -57,6 +58,7 @@ import { useWorkspace } from './hooks/useWorkspace';
 import { CurrencyContext } from './hooks/useMoney';
 import { AccountIcon, Logo } from './components/UI';
 import { useConfirm } from './components/confirmContext';
+import { PrintReport } from './components/PrintReport';
 import { DashboardDialog, type ModalState } from './components/Dialogs';
 import { OverviewPage } from './pages/Overview';
 import { TransactionsPage } from './pages/TransactionsPage';
@@ -137,6 +139,8 @@ export default function App() {
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toast, setToast] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  // True only while the browser is preparing a print, so the report is mounted just in time.
+  const [printing, setPrinting] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   // A deleted account can no longer be the active filter.
@@ -181,6 +185,16 @@ export default function App() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', settings.theme === 'dark' ? '#141a18' : '#287957');
   }, [settings.theme]);
+  useEffect(() => {
+    const before = () => setPrinting(true);
+    const after = () => setPrinting(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, []);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(''), 5000);
@@ -243,6 +257,21 @@ export default function App() {
     setPage('Transactions');
     setCategoryFilter(categoryId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  /**
+   * Mounts the report, lets the browser lay it out, then opens the print dialog. The report stays
+   * mounted until `afterprint` fires, so a non-blocking print implementation cannot unmount it
+   * before it has been rendered. A timer clears it if that event never arrives.
+   */
+  function printReport() {
+    setPrinting(true);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print();
+        // Safety net: some engines never fire afterprint when printing is stubbed or cancelled.
+        window.setTimeout(() => setPrinting(false), 2000);
+      });
+    });
   }
   function downloadCSV() {
     exportCSV(
@@ -727,6 +756,15 @@ export default function App() {
                     </button>
                     <button
                       className="button export-button"
+                      onClick={printReport}
+                      aria-label="Print or save as PDF"
+                      title="Print this summary, or save it as a PDF"
+                    >
+                      <Printer size={15} />
+                      <span>PDF</span>
+                    </button>
+                    <button
+                      className="button export-button"
                       onClick={() => importInputRef.current?.click()}
                       disabled={!accounts.length}
                       aria-label="Import transactions"
@@ -816,6 +854,22 @@ export default function App() {
               </footer>
             </main>
           </div>
+
+          {/*
+            Rendered only while printing, so the report's tables and headings never compete with the
+            app's own content for selectors, screen readers or layout. `beforeprint` fires before the
+            page is laid out, giving React a frame to mount it.
+          */}
+          {printing && (
+            <PrintReport
+              accounts={accounts}
+              categories={categories}
+              transactions={filtered}
+              summary={summary}
+              range={range}
+              account={account}
+            />
+          )}
 
           <AnimatePresence>
             {toast && (

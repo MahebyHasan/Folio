@@ -626,6 +626,55 @@ test.describe('with recorded data', () => {
     await expect(page.locator('.table-empty')).toBeVisible();
   });
 
+  test('the print report mirrors the current filters and is hidden on screen', async ({ page }) => {
+    // It is not in the document at all until a print starts, so it never competes with the app.
+    await expect(page.locator('.print-report')).toHaveCount(0);
+
+    // Stub print, then capture the report exactly as it exists at print time.
+    await page.evaluate(() => {
+      const w = window as unknown as { __report?: string; __printed: number };
+      w.__printed = 0;
+      w.__report = '';
+      window.print = () => {
+        w.__printed += 1;
+        const el = document.querySelector('.print-report');
+        w.__report = el ? (el as HTMLElement).innerText.replace(/\s+/g, ' ') : '';
+      };
+    });
+
+    await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __printed: number }).__printed))
+      .toBe(1);
+
+    const report = await page.evaluate(() => (window as unknown as { __report: string }).__report);
+    expect(report).toContain('Financial summary');
+    expect(report).toContain('৳1,15,449.50');
+    expect(report).toContain('৳26,550.50');
+    expect(report).toContain('৳60,000.00');
+    expect(report).toContain('Shwapno groceries');
+    expect(report).toContain('All accounts');
+
+    // Nothing is left behind once printing finishes.
+    await expect(page.locator('.print-report')).toHaveCount(0);
+  });
+
+  test('the PDF button asks the browser to print', async ({ page }) => {
+    const button = page.getByRole('button', { name: 'Print or save as PDF' });
+    await expect(button).toBeVisible();
+
+    await page.evaluate(() => {
+      (window as unknown as { __printed: number }).__printed = 0;
+      window.print = () => {
+        (window as unknown as { __printed: number }).__printed += 1;
+      };
+    });
+    await button.click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __printed: number }).__printed))
+      .toBe(1);
+  });
+
   test('currency, theme and name are saved', async ({ page }) => {
     await page.getByRole('button', { name: 'Open settings' }).click();
     await page.getByLabel('Your name').fill('Karim Uddin');

@@ -1,0 +1,144 @@
+import {
+  categoryLabel,
+  rangeLabel,
+  sortTransactions,
+  spendingByCategory,
+  type Account,
+  type Category,
+  type DateRange,
+  type Summary,
+  type Transaction,
+} from '../data';
+import { useMoney } from '../hooks/useMoney';
+
+type Props = {
+  accounts: Account[];
+  categories: Category[];
+  /** Already filtered to the selected period and account. */
+  transactions: Transaction[];
+  summary: Summary;
+  range: DateRange;
+  /** Selected account id, or 'all'. */
+  account: string;
+};
+
+/**
+ * The printable summary. It is rendered all the time but hidden on screen, so every figure stays
+ * in step with the filters — printing simply reveals it. See the `@media print` rules in index.css.
+ */
+export function PrintReport({
+  accounts,
+  categories,
+  transactions,
+  summary,
+  range,
+  account,
+}: Props) {
+  const { format } = useMoney();
+  const accountName =
+    account === 'all'
+      ? 'All accounts'
+      : (accounts.find(a => a.id === account)?.name ?? 'All accounts');
+  const generatedOn = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
+  const rows = sortTransactions(transactions);
+  const spending = spendingByCategory(transactions, categories, range, account);
+  const spendingTotal = spending.reduce((sum, entry) => sum + entry.value, 0);
+  const nameOf = (id: string) => accounts.find(a => a.id === id)?.name ?? 'Deleted account';
+
+  return (
+    <section className="print-report" aria-hidden="true">
+      <header className="print-header">
+        <div className="print-brand">folio.</div>
+        <div className="print-meta">
+          <h1>Financial summary</h1>
+          <p>
+            {rangeLabel(range)} · {accountName}
+          </p>
+          <p>Generated {generatedOn}</p>
+        </div>
+      </header>
+
+      <dl className="print-kpis">
+        <div>
+          <dt>Total balance</dt>
+          <dd>{format(summary.balance)}</dd>
+        </div>
+        <div>
+          <dt>Total expenses</dt>
+          <dd>{format(summary.expenses)}</dd>
+        </div>
+        <div>
+          <dt>Total income</dt>
+          <dd>{format(summary.income)}</dd>
+        </div>
+        <div>
+          <dt>Savings rate</dt>
+          <dd>{summary.savings.toFixed(1)}%</dd>
+        </div>
+      </dl>
+
+      {spending.length > 0 && (
+        <>
+          <h2>Spending by category</h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th className="amount">Amount</th>
+                <th className="amount">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {spending.map(entry => (
+                <tr key={entry.id}>
+                  <td>{entry.name}</td>
+                  <td className="amount">{format(entry.value)}</td>
+                  <td className="amount">
+                    {spendingTotal ? `${Math.round((entry.value / spendingTotal) * 100)}%` : '0%'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      <h2>
+        Transactions <span className="print-count">{rows.length}</span>
+      </h2>
+      {rows.length ? (
+        <table className="print-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Account</th>
+              <th className="amount">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(transaction => (
+              <tr key={transaction.id}>
+                <td>{transaction.date}</td>
+                <td>{transaction.name}</td>
+                <td>{categoryLabel(categories, transaction)}</td>
+                <td>{nameOf(transaction.accountId)}</td>
+                <td className={`amount ${transaction.amount > 0 ? 'print-income' : ''}`}>
+                  {transaction.amount > 0 ? '+' : '-'}
+                  {format(Math.abs(transaction.amount))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="print-empty">No transactions in this period.</p>
+      )}
+
+      <footer className="print-footer">
+        <span>Saved on this device only · By The Exceptional Technology</span>
+      </footer>
+    </section>
+  );
+}
