@@ -83,7 +83,7 @@ Build output: `index.js` 869.6 kB (gzip 263 kB), `index.css` 67 kB (gzip 15.8 kB
 ### Low
 8. **No LICENSE file** — added (MIT) to match `package.json` / `Cargo.toml`.
 9. **No code signing** — Windows MSI/NSIS installers are unsigned (SmartScreen prompt).
-10. **Generic Tauri identifier** — `com.arena.folio`.
+10. **Tauri identifier** — now `com.mahebyhasan.folio` (was the generic `com.arena.folio`).
 11. `allowImportingTsExtensions` enabled but unused; `rust-version = "1.90"` + edition 2024 require a
     recent Rust toolchain.
 12. Minor dependency lag: React 19.2.6 → 19.3.1, recharts 3.10.1 → 3.11.3, motion, lucide-react.

@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "folio",
   "version": "../package.json",
-  "identifier": "com.arena.folio",
+  "identifier": "com.mahebyhasan.folio",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
