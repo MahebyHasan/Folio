@@ -108,6 +108,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
   category('family', 'Family & gifts', 'expense', 8),
   category('family-parents', 'Family Cost (Parents)', 'expense', 9),
   category('family-self', 'Family Cost (Self)', 'expense', 10),
+  category('myself', 'Myself', 'expense', 6),
   category('productivity', 'Productivity', 'expense', 11),
   category('entertainment', 'Entertainment', 'expense', 9),
   category('donation', 'Donation', 'expense', 7),
@@ -128,6 +129,7 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
 export const ADDED_CATEGORY_IDS: readonly string[] = [
   'cat-family-parents',
   'cat-family-self',
+  'cat-myself',
   'cat-productivity',
   'cat-donation',
   'cat-given-loan',

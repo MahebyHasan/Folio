@@ -64,6 +64,7 @@ describe('default categories', () => {
     expect(byName.get('Productivity')).toBe('expense');
     expect(byName.get('Family Cost (Parents)')).toBe('expense');
     expect(byName.get('Family Cost (Self)')).toBe('expense');
+    expect(byName.get('Myself')).toBe('expense');
     expect(byName.get('Given Loan')).toBe('expense');
     expect(byName.get('Donation')).toBe('expense');
     expect(byName.get('Received Loan')).toBe('income');
