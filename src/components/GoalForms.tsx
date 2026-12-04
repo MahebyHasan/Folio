@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Check, Minus, Plus, Trash2 } from 'lucide-react';
 import { newId } from '../data';
 import { parseAmount, toDecimalString } from '../money';
+import { useConfirm } from './confirmContext';
 import { useMoney } from '../hooks/useMoney';
 import type { Workspace } from '../hooks/useWorkspace';
 
@@ -17,6 +18,7 @@ export function GoalForm({
   onSaved: (message: string) => void;
 }) {
   const { symbol } = useMoney();
+  const confirm = useConfirm();
   const editing = workspace.goals.find(g => g.id === goalId);
   const [name, setName] = useState(editing?.name ?? '');
   const [target, setTarget] = useState(editing ? wholeAmount(editing.target) : '');
@@ -98,8 +100,20 @@ export function GoalForm({
         <button
           type="button"
           className="button danger-button full-width"
-          onClick={() => {
-            if (!window.confirm(`Delete the goal "${editing.name}"?`)) return;
+          onClick={async () => {
+            const confirmed = await confirm({
+              title: 'Delete this goal?',
+              confirmLabel: 'Delete goal',
+              message: (
+                <>
+                  <p>
+                    <strong>{editing.name}</strong> and its saved progress will be removed.
+                  </p>
+                  <p>This cannot be undone.</p>
+                </>
+              ),
+            });
+            if (!confirmed) return;
             workspace.deleteGoal(editing.id);
             onSaved(`${editing.name} deleted.`);
           }}

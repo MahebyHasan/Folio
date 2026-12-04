@@ -25,6 +25,7 @@ import { CURRENCIES, CURRENCY_CODES } from '../money';
 import { useMoney } from '../hooks/useMoney';
 import type { Workspace } from '../hooks/useWorkspace';
 import { Dialog, Logo } from './UI';
+import { useConfirm } from './confirmContext';
 import { TransactionDetail, TransactionIcon } from './Transactions';
 import { TransactionForm } from './TransactionForm';
 import { AccountForm } from './AccountForm';
@@ -90,6 +91,7 @@ function titleFor(modal: ModalState, workspace: Workspace) {
 
 export function DashboardDialog(props: Props) {
   const { modal, workspace, onClose, onModal, notify } = props;
+  const confirm = useConfirm();
   const done = (message: string) => {
     onClose();
     notify(message);
@@ -115,12 +117,32 @@ export function DashboardDialog(props: Props) {
               notify('Note saved.');
             }}
             onEdit={() => onModal({ type: 'transaction-form', id: transaction.id })}
-            onDelete={() => {
-              const what =
-                transaction.kind === 'transfer'
-                  ? 'this transfer (both sides)'
-                  : `"${transaction.name}"`;
-              if (!window.confirm(`Delete ${what}? This cannot be undone.`)) return;
+            onDelete={async () => {
+              const isTransfer = transaction.kind === 'transfer';
+              const confirmed = await confirm({
+                title: isTransfer ? 'Delete this transfer?' : 'Delete this transaction?',
+                confirmLabel: isTransfer ? 'Delete both sides' : 'Delete transaction',
+                message: isTransfer ? (
+                  <>
+                    <p>
+                      <strong>{transaction.name}</strong> is a transfer between two accounts, so
+                      both sides will be removed.
+                    </p>
+                    <p>This cannot be undone.</p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      <strong>{transaction.name}</strong> will be removed from{' '}
+                      {workspace.accounts.find(a => a.id === transaction.accountId)?.name ??
+                        'this account'}
+                      .
+                    </p>
+                    <p>This cannot be undone.</p>
+                  </>
+                ),
+              });
+              if (!confirmed) return;
               workspace.deleteTransaction(transaction.id);
               done('Transaction deleted.');
             }}

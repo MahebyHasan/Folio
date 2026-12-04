@@ -54,6 +54,7 @@ import {
 import { useWorkspace } from './hooks/useWorkspace';
 import { CurrencyContext } from './hooks/useMoney';
 import { AccountIcon, Logo } from './components/UI';
+import { useConfirm } from './components/confirmContext';
 import { DashboardDialog, type ModalState } from './components/Dialogs';
 import { OverviewPage } from './pages/Overview';
 import { TransactionsPage } from './pages/TransactionsPage';
@@ -110,6 +111,7 @@ const PAGE_COPY: Record<Page, { title: string; description: string }> = {
 
 export default function App() {
   const workspace = useWorkspace();
+  const confirm = useConfirm();
   const { settings, accounts, categories, transactions, goals } = workspace;
   const today = todayISO();
   const [page, setPage] = useState<Page>('Overview');
@@ -297,35 +299,51 @@ export default function App() {
     }
     const { data, exportedAt, issues } = result.backup;
     const savedOn = exportedAt
-      ? ` saved on ${new Date(exportedAt).toLocaleString('en-US', {
+      ? new Date(exportedAt).toLocaleString('en-US', {
           dateStyle: 'medium',
           timeStyle: 'short',
-        })}`
+        })
       : '';
-    const skipped = issues ? `\n${issues} unreadable entries will be skipped.` : '';
-    if (
-      !window.confirm(
-        `Replace all current data with the backup${savedOn}?\n\n` +
-          `It contains ${data.accounts.length} accounts, ${data.transactions.length} transactions and ${data.goals.length} goals.` +
-          `${skipped}\n\nYour current data will be replaced. Download a backup first if you may need it.`
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: 'Replace all data?',
+      danger: false,
+      confirmLabel: 'Restore backup',
+      message: (
+        <>
+          <p>
+            The backup{savedOn ? ` saved on ${savedOn}` : ''} contains{' '}
+            <strong>{data.accounts.length} accounts</strong>,{' '}
+            <strong>{data.transactions.length} transactions</strong> and{' '}
+            <strong>{data.goals.length} goals</strong>.
+          </p>
+          {issues > 0 && (
+            <p>{issues} unreadable entries will be skipped when the backup is restored.</p>
+          )}
+          <p>Your current data will be replaced. Download a backup first if you may need it.</p>
+        </>
+      ),
+    });
+    if (!confirmed) return;
     workspace.replaceAll(data);
     setSelectedAccount('all');
     setModal(null);
     setToast(`Backup restored. ${data.transactions.length} transactions are back in place.`);
   }
-  function deleteAllData() {
-    if (
-      !window.confirm(
-        'Delete all accounts, transactions, budgets and goals on this device?\n\n' +
-          'This cannot be undone. Download a backup first if you may need your data.'
-      )
-    ) {
-      return;
-    }
+  async function deleteAllData() {
+    const confirmed = await confirm({
+      title: 'Delete all data?',
+      confirmLabel: 'Delete everything',
+      message: (
+        <>
+          <p>
+            This removes every account, transaction, budget and goal saved on this device. The app
+            will start fresh.
+          </p>
+          <p>This cannot be undone. Download a backup first if you may need your data.</p>
+        </>
+      ),
+    });
+    if (!confirmed) return;
     workspace.clearData();
     setSelectedAccount('all');
     setModal(null);

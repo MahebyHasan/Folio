@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { CATEGORY_COLORS, newId, type Category, type CategoryKind } from '../data';
 import { parseAmount, toDecimalString } from '../money';
+import { useConfirm } from './confirmContext';
 import { useMoney } from '../hooks/useMoney';
 import type { Workspace } from '../hooks/useWorkspace';
 
@@ -66,6 +67,7 @@ export function CategoryForm({
 }) {
   const { categories, transactions } = workspace;
   const { symbol } = useMoney();
+  const confirm = useConfirm();
   const editing = categories.find(c => c.id === categoryId);
   const kind = editing?.kind ?? initialKind;
   const [name, setName] = useState(editing?.name ?? '');
@@ -103,13 +105,29 @@ export function CategoryForm({
     onSaved(editing ? 'Category updated.' : `${trimmed} added.`);
   }
 
-  function remove() {
+  async function remove() {
     if (!editing) return;
     const used = transactions.filter(t => t.categoryId === editing.id).length;
-    const details = used
-      ? `\n\n${used} transaction${used === 1 ? '' : 's'} will become uncategorized. They are not deleted.`
-      : '';
-    if (!window.confirm(`Delete the category "${editing.name}"?${details}`)) return;
+    const confirmed = await confirm({
+      title: 'Delete this category?',
+      confirmLabel: 'Delete category',
+      message: (
+        <>
+          <p>
+            <strong>{editing.name}</strong> will be removed from your categories.
+          </p>
+          {used > 0 && (
+            <p>
+              <strong>
+                {used} transaction{used === 1 ? '' : 's'}
+              </strong>{' '}
+              will become uncategorized. They are not deleted.
+            </p>
+          )}
+        </>
+      ),
+    });
+    if (!confirmed) return;
     workspace.deleteCategory(editing.id);
     onSaved(`${editing.name} deleted.`);
   }

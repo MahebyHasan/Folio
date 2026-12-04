@@ -106,12 +106,24 @@ let runtimeErrors: string[] = [];
 test.beforeEach(async ({ page }) => {
   runtimeErrors = [];
   page.on('pageerror', error => runtimeErrors.push(error.message));
+  // Only the error-screen reset still uses a native dialog; in-app deletes use the styled one.
   page.on('dialog', dialog => dialog.accept());
   await page.clock.setFixedTime(TODAY);
 });
 test.afterEach(() => {
   expect(runtimeErrors).toEqual([]);
 });
+
+/** Confirms the styled confirmation dialog (replaces the old native window.confirm). */
+async function confirmDeletion(page: Page) {
+  const panel = page.getByRole('alertdialog');
+  await expect(panel).toBeVisible();
+  await panel
+    .getByRole('button', { name: /delete|restore|remove/i })
+    .last()
+    .click();
+  await expect(panel).toHaveCount(0);
+}
 
 /** Loads the sample workspace once per test; later reloads keep the user's changes. */
 async function seed(page: Page, extra: Record<string, string> = {}) {
@@ -328,12 +340,42 @@ test.describe('with recorded data', () => {
 
     await page.locator('tbody tr').filter({ hasText: 'Pharmacy' }).click();
     await dialog(page).getByRole('button', { name: 'Delete' }).click();
+    await confirmDeletion(page);
     await expect(dialog(page)).toHaveCount(0);
     await expect(page.locator('tbody tr').filter({ hasText: 'Pharmacy' })).toHaveCount(0);
     await expect(page.locator('.transaction-summary')).toContainText('Money out৳26,100.50');
     await page.reload();
     await navigate(page, 'Transactions');
     await expect(page.locator('.count-label')).toHaveText('8');
+  });
+
+  test('cancelling the confirmation keeps the transaction', async ({ page }) => {
+    await navigate(page, 'Transactions');
+    await page.locator('tbody tr').filter({ hasText: 'Pharmacy' }).click();
+    await dialog(page).getByRole('button', { name: 'Delete' }).click();
+
+    const panel = page.getByRole('alertdialog');
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Pharmacy');
+    await panel.getByRole('button', { name: 'Cancel' }).click();
+    await expect(panel).toHaveCount(0);
+
+    // Still there, and still in the list behind the dialog.
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('tbody tr').filter({ hasText: 'Pharmacy' })).toHaveCount(1);
+    await expect(page.locator('.count-label')).toHaveText('9');
+  });
+
+  test('escape dismisses the confirmation without deleting', async ({ page }) => {
+    await navigate(page, 'Transactions');
+    await page.locator('tbody tr').filter({ hasText: 'Restaurant' }).click();
+    await dialog(page).getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('tbody tr').filter({ hasText: 'Restaurant' })).toHaveCount(1);
   });
 
   test('transfers move balances and are edited and deleted as one', async ({ page }) => {
@@ -355,6 +397,7 @@ test.describe('with recorded data', () => {
     await navigate(page, 'Transactions');
     await page.locator('tbody tr').filter({ hasText: 'Card payment' }).first().click();
     await dialog(page).getByRole('button', { name: 'Delete' }).click();
+    await confirmDeletion(page);
     await expect(page.locator('tbody tr').filter({ hasText: 'Card payment' })).toHaveCount(0);
     await expect(page.locator('.transaction-summary')).toContainText('Money in৳60,000.00');
   });
@@ -408,6 +451,7 @@ test.describe('with recorded data', () => {
     await page.getByRole('button', { name: 'Manage categories' }).click();
     await dialog(page).getByRole('button', { name: 'Edit Bazar' }).click();
     await dialog(page).getByRole('button', { name: 'Delete category' }).click();
+    await confirmDeletion(page);
     await navigate(page, 'Transactions');
     await expect(page.locator('tbody tr').filter({ hasText: 'Shwapno groceries' })).toContainText(
       'Uncategorized'
@@ -420,6 +464,7 @@ test.describe('with recorded data', () => {
     await navigate(page, 'Accounts');
     await page.getByRole('button', { name: 'Edit Visa Card' }).click();
     await dialog(page).getByRole('button', { name: 'Delete account' }).click();
+    await confirmDeletion(page);
     await expect(page.locator('.account-row')).toHaveCount(2);
     // The card payment leg is removed from City Bank too: 1,17,000 + 8,000.
     await expect(accountBalance(page, 'City Bank')).toHaveText('৳1,25,000.00');
@@ -444,6 +489,7 @@ test.describe('with recorded data', () => {
     await expect(goal.locator('.goal-amount strong')).toHaveText('৳25,000');
     await goal.getByRole('button', { name: 'Edit Emergency fund' }).click();
     await dialog(page).getByRole('button', { name: 'Delete goal' }).click();
+    await confirmDeletion(page);
     await expect(page.locator('.goal-item')).toHaveCount(0);
   });
 
@@ -474,6 +520,7 @@ test.describe('with recorded data', () => {
     await navigate(page, 'Transactions');
     await page.locator('tbody tr').filter({ hasText: 'Pharmacy' }).click();
     await dialog(page).getByRole('button', { name: 'Delete' }).click();
+    await confirmDeletion(page);
     await page.getByLabel('Choose a CSV file to import').setInputFiles(csvPath);
     await expect(page.locator('.toast')).toContainText(
       'Imported 1 transactions. 8 already recorded'
@@ -504,6 +551,7 @@ test.describe('with recorded data', () => {
     expect(backup.data.accounts).toHaveLength(3);
 
     await page.getByRole('button', { name: 'Delete all' }).click();
+    await confirmDeletion(page);
     await expect(
       page.getByRole('heading', { name: "Let's set up your money picture." })
     ).toBeVisible();
@@ -516,6 +564,7 @@ test.describe('with recorded data', () => {
     });
     await expect(page.locator('.toast')).toContainText('not a valid backup');
     await page.getByLabel('Restore from backup file').setInputFiles(backupPath);
+    await confirmDeletion(page);
     await expect(dialog(page)).toHaveCount(0);
     await expect(kpis(page).first()).toHaveText('৳1,15,449.50');
     await expect(page.locator('.toast')).toContainText('Backup restored');

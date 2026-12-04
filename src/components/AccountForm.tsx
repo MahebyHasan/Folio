@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { ACCOUNT_COLORS, ACCOUNT_TYPES, ACCOUNT_TYPE_IDS, newId, type AccountType } from '../data';
 import { parseAmount, toDecimalString } from '../money';
+import { useConfirm } from './confirmContext';
 import { useMoney } from '../hooks/useMoney';
 import type { Workspace } from '../hooks/useWorkspace';
 
@@ -17,6 +18,7 @@ export function AccountForm({
 }) {
   const { accounts, transactions } = workspace;
   const { symbol } = useMoney();
+  const confirm = useConfirm();
   const editing = accounts.find(a => a.id === accountId);
   const [name, setName] = useState(editing?.name ?? '');
   const [type, setType] = useState<AccountType>(editing?.type ?? 'bank');
@@ -56,20 +58,45 @@ export function AccountForm({
     onSaved(editing ? 'Account updated.' : `${trimmed} added. You can now record transactions.`);
   }
 
-  function remove() {
+  async function remove() {
     if (!editing) return;
     const own = transactions.filter(t => t.accountId === editing.id);
     const transferIds = new Set(own.map(t => t.transferId).filter(Boolean));
     const linked = transactions.filter(
       t => t.accountId !== editing.id && t.transferId && transferIds.has(t.transferId)
     ).length;
-    const details = own.length
-      ? `\n\nThis also deletes its ${own.length} transaction${own.length === 1 ? '' : 's'}` +
-        (linked
-          ? `, and the other side of ${linked} transfer${linked === 1 ? '' : 's'} in your other accounts.`
-          : '.')
-      : '';
-    if (!window.confirm(`Delete "${editing.name}"?${details}\n\nThis cannot be undone.`)) return;
+    const confirmed = await confirm({
+      title: 'Delete this account?',
+      confirmLabel: 'Delete account',
+      message: (
+        <>
+          <p>
+            <strong>{editing.name}</strong> will be removed.
+          </p>
+          {own.length > 0 && (
+            <p>
+              This also deletes its{' '}
+              <strong>
+                {own.length} transaction
+                {own.length === 1 ? '' : 's'}
+              </strong>
+              {linked > 0 && (
+                <>
+                  , and the other side of{' '}
+                  <strong>
+                    {linked} transfer{linked === 1 ? '' : 's'}
+                  </strong>{' '}
+                  in your other accounts
+                </>
+              )}
+              .
+            </p>
+          )}
+          <p>This cannot be undone.</p>
+        </>
+      ),
+    });
+    if (!confirmed) return;
     workspace.deleteAccount(editing.id);
     onSaved(`${editing.name} deleted.`);
   }
