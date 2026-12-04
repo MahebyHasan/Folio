@@ -65,9 +65,16 @@ describe('default categories', () => {
     expect(byName.get('Family Cost (Parents)')).toBe('expense');
     expect(byName.get('Family Cost (Self)')).toBe('expense');
     expect(byName.get('Myself')).toBe('expense');
-    expect(byName.get('Given Loan')).toBe('expense');
+    expect(byName.get('Given Loan')).toBe('income');
     expect(byName.get('Donation')).toBe('expense');
     expect(byName.get('Received Loan')).toBe('income');
+    expect(byName.get('Gifts received')).toBe('income');
+  });
+  it('groups Given Loan and Gifts received with the income categories', () => {
+    const income = DEFAULT_CATEGORIES.filter(c => c.kind === 'income').map(c => c.name);
+    expect(income).toContain('Given Loan');
+    expect(income).toContain('Gifts received');
+    expect(income).toContain('Received Loan');
   });
   it('uses unique ids', () => {
     const ids = DEFAULT_CATEGORIES.map(c => c.id);
@@ -132,6 +139,16 @@ describe('getSummary', () => {
   it('reports a zero savings rate when there is no income', () => {
     const range = { start: '2026-05-02', end: '2026-05-31' };
     expect(getSummary(transactions, accounts, range, 'all').savings).toBe(0);
+  });
+  it('counts received loans, given loans and gifts as income', () => {
+    const rows = [
+      tx({ id: 'rl', date: '2026-05-06', amount: 4_000_000, categoryId: 'cat-received-loan' }),
+      tx({ id: 'gl', date: '2026-05-07', amount: 1_000_000, categoryId: 'cat-given-loan' }),
+      tx({ id: 'gift', date: '2026-05-08', amount: 500_000, categoryId: 'cat-gifts-received' }),
+    ];
+    const summary = getSummary(rows, accounts, may, 'all');
+    expect(summary.income).toBe(5_500_000);
+    expect(summary.expenses).toBe(0);
   });
 });
 

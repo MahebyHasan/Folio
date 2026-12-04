@@ -16,6 +16,7 @@ import {
   validateSettings,
   validateTransactions,
   withAddedCategories,
+  withRetypedCategories,
   type AppData,
   type Settings,
 } from '../storage';
@@ -52,7 +53,7 @@ export function useWorkspace() {
   // Categories added in a later version appear once for existing workspaces. The helper returns
   // the same array when nothing is missing, so this settles after a single pass.
   useEffect(() => {
-    setCategories(current => withAddedCategories(current));
+    setCategories(current => withRetypedCategories(withAddedCategories(current)));
   }, [setCategories]);
 
   return {

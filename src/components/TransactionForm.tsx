@@ -47,8 +47,15 @@ export function TransactionForm({
   const toLeg = editing && editing.amount < 0 ? counterpart : editing;
   const firstAccount = accounts.find(a => a.id === defaultAccountId)?.id ?? accounts[0]?.id ?? '';
   const firstCategory = (kind: TransactionKind) => categories.find(c => c.kind === kind)?.id ?? '';
+  // The page that opened this form may have preselected a category; the entry type must match it,
+  // otherwise an income category would be filed as an expense and never reach total income.
+  const presetCategory = defaultCategoryId
+    ? categories.find(c => c.id === defaultCategoryId)
+    : undefined;
 
-  const [kind, setKind] = useState<TransactionKind>(editing?.kind ?? 'expense');
+  const [kind, setKind] = useState<TransactionKind>(
+    editing?.kind ?? presetCategory?.kind ?? 'expense'
+  );
   const [name, setName] = useState(editing?.name ?? '');
   const [amount, setAmount] = useState(editing ? toDecimalString(Math.abs(editing.amount)) : '');
   const [date, setDate] = useState(editing?.date ?? todayISO());
@@ -86,7 +93,10 @@ export function TransactionForm({
 
   function changeKind(next: TransactionKind) {
     setKind(next);
-    if (next !== 'transfer') setCategoryId(firstCategory(next));
+    if (next !== 'transfer') {
+      const current = categories.find(c => c.id === categoryId);
+      setCategoryId(current?.kind === next ? categoryId : firstCategory(next));
+    }
     setAddingCategory(false);
     setNewCategoryName('');
     setCategoryError('');

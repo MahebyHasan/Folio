@@ -549,6 +549,65 @@ test.describe('with recorded data', () => {
     await expect(kpi(page, 'Total income')).toHaveText('৳70,000.00');
   });
 
+  test('a received loan counts as income, not spending', async ({ page }) => {
+    await navigate(page, 'Received Loan');
+    await page.getByRole('button', { name: 'Add received loan' }).click();
+
+    // The form must open as Income with the category already selected.
+    await expect(
+      dialog(page).locator('.form-segment button[aria-pressed="true"]').first()
+    ).toHaveText('Income');
+    await expect(
+      dialog(page).getByLabel('Category', { exact: true }).locator('option:checked')
+    ).toHaveText('Received Loan');
+
+    await page.getByLabel('Description').fill('Borrowed from Rahim');
+    await page.getByLabel('Amount (৳)').fill('5000');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await navigate(page, 'Overview');
+    await expect(kpi(page, 'Total income')).toHaveText('৳65,000.00');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+  });
+
+  test('a given loan also counts as income', async ({ page }) => {
+    await navigate(page, 'Given Loan');
+    await page.getByRole('button', { name: 'Add given loan' }).click();
+    await expect(
+      dialog(page).locator('.form-segment button[aria-pressed="true"]').first()
+    ).toHaveText('Income');
+    await expect(
+      dialog(page).getByLabel('Category', { exact: true }).locator('option:checked')
+    ).toHaveText('Given Loan');
+
+    await page.getByLabel('Description').fill('Lent to Karim');
+    await page.getByLabel('Amount (৳)').fill('3000');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await navigate(page, 'Overview');
+    await expect(kpi(page, 'Total income')).toHaveText('৳63,000.00');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+  });
+
+  test('a donation opens as an expense, not income', async ({ page }) => {
+    await navigate(page, 'Donation');
+    await page.getByRole('button', { name: 'Add donation' }).click();
+    await expect(
+      dialog(page).locator('.form-segment button[aria-pressed="true"]').first()
+    ).toHaveText('Expense');
+
+    await page.getByLabel('Description').fill('Flood relief');
+    await page.getByLabel('Amount (৳)').fill('1500');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await navigate(page, 'Overview');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳28,050.50');
+    await expect(kpi(page, 'Total income')).toHaveText('৳60,000.00');
+  });
+
   test('the donation and loan pages show only their own category', async ({ page }) => {
     await navigate(page, 'Donation');
     await expect(page.locator('h1')).toHaveText('Giving, made simple.');

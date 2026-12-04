@@ -10,6 +10,7 @@ import {
   type Account,
   type AccountType,
   type Category,
+  type CategoryKind,
   type SavingFrequency,
   type Transaction,
 } from './data';
@@ -418,4 +419,22 @@ export function withAddedCategories(categories: Category[]): Category[] {
     c => ADDED_CATEGORY_IDS.includes(c.id) && !existing.has(c.id)
   );
   return missing.length ? [...categories, ...missing.map(c => ({ ...c }))] : categories;
+}
+
+/** Categories whose type changed after release. Existing workspaces are moved once, by id. */
+export const RETYPED_CATEGORIES: Record<string, CategoryKind> = {
+  'cat-given-loan': 'income',
+};
+
+/** Applies category type changes to a stored list. Returns the same array when nothing changes. */
+export function withRetypedCategories(categories: Category[]): Category[] {
+  let changed = false;
+  const next = categories.map(c => {
+    const kind = RETYPED_CATEGORIES[c.id];
+    if (!kind || c.kind === kind) return c;
+    changed = true;
+    // Income categories never carry a monthly budget.
+    return { ...c, kind, budget: kind === 'expense' ? c.budget : 0 };
+  });
+  return changed ? next : categories;
 }

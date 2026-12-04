@@ -17,6 +17,7 @@ import {
   validateSettings,
   validateTransactions,
   withAddedCategories,
+  withRetypedCategories,
   type AppData,
   type StorageIssue,
 } from './storage';
@@ -111,6 +112,27 @@ describe('withAddedCategories', () => {
   it('does nothing for a workspace that already has every category', () => {
     const complete = freshCategories();
     expect(withAddedCategories(complete)).toBe(complete);
+  });
+});
+
+describe('withRetypedCategories', () => {
+  it('moves Given Loan into income once and clears any budget', () => {
+    const old = [
+      {
+        id: 'cat-given-loan',
+        name: 'Given Loan',
+        kind: 'expense' as const,
+        color: '#376fa1',
+        budget: 500_000,
+      },
+    ];
+    const moved = withRetypedCategories(old);
+    expect(moved[0]).toMatchObject({ kind: 'income', budget: 0 });
+    expect(withRetypedCategories(moved)).toBe(moved);
+  });
+  it('leaves every other category untouched', () => {
+    const categories = freshCategories();
+    expect(withRetypedCategories(categories)).toBe(categories);
   });
 });
 
