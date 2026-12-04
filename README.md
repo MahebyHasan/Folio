@@ -43,3 +43,17 @@ Requires Rust and the Tauri prerequisites.
 - `npm run verify` runs type checks, lint, unit tests, browser tests, and the production build.
 
 The browser tests build the app and serve the production bundle themselves; no server needs to be running.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Run `npm run verify` before opening a pull request.
+
+## Security
+
+Folio is local-first: it has no server and sends no financial data anywhere. To report a
+vulnerability, please use GitHub's private security advisories rather than a public issue. See
+[SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © Maheby Hasan

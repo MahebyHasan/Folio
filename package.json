@@ -5,6 +5,14 @@
   "type": "module",
   "description": "A personal finance workspace built with React, TypeScript, Vite, Recharts, Motion, and Tauri.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mahebyhasan/folio.git"
+  },
+  "homepage": "https://github.com/mahebyhasan/folio#readme",
+  "bugs": {
+    "url": "https://github.com/mahebyhasan/folio/issues"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

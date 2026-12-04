@@ -68,25 +68,27 @@ Build output: `index.js` 869.6 kB (gzip 263 kB), `index.css` 67 kB (gzip 15.8 kB
 ### High
 1. **Single-chunk bundle** — 869 kB JS in one chunk (Vite `>500 kB` warning). Recharts (D3) is the
    main contributor. Consider `manualChunks` / lazy-loading the charts.
-2. **Tauri CSP disabled** — `src-tauri/tauri.conf.json` sets `"csp": null`. Low risk for a local
-   app, but a CSP should be defined.
-3. **CI covers only the web build** — `npm run build` (vite) runs in CI; `tauri build` does not, and
+2. **CI covers only the web build** — `npm run build` (vite) runs in CI; `tauri build` does not, and
    no Windows runner is present, so desktop installers are untested.
 
+> Resolved before release: the desktop Content-Security-Policy was `null`; a strict CSP is now set in
+> `src-tauri/tauri.conf.json` and was verified by serving the production bundle with that exact
+> header (app rendered, fonts and styles applied, zero CSP violations).
+
 ### Medium
-4. **Unused dependencies** — `react-is` (0 imports, version-mismatched) and `@vitest/ui` (unused).
-5. **Duplicate config** — `.prettierrc` and `.prettierrc.json` were byte-identical (one removed).
-6. **Font over-fetch** — all `@fontsource-variable` subsets (cyrillic, greek, vietnamese, latin-ext)
+1. **Unused dependencies** — `react-is` (0 imports, version-mismatched) and `@vitest/ui` (unused).
+2. **Duplicate config** — `.prettierrc` and `.prettierrc.json` were byte-identical (one removed).
+3. **Font over-fetch** — all `@fontsource-variable` subsets (cyrillic, greek, vietnamese, latin-ext)
    ship; only latin is needed for this UI.
-7. **10px typography** — 52 declarations at 10px across primary UI text.
+4. **10px typography** — 52 declarations at 10px across primary UI text.
 
 ### Low
-8. **No LICENSE file** — added (MIT) to match `package.json` / `Cargo.toml`.
-9. **No code signing** — Windows MSI/NSIS installers are unsigned (SmartScreen prompt).
-10. **Tauri identifier** — now `com.mahebyhasan.folio` (was the generic `com.arena.folio`).
-11. `allowImportingTsExtensions` enabled but unused; `rust-version = "1.90"` + edition 2024 require a
-    recent Rust toolchain.
-12. Minor dependency lag: React 19.2.6 → 19.3.1, recharts 3.10.1 → 3.11.3, motion, lucide-react.
+5. **No LICENSE file** — added (MIT) to match `package.json` / `Cargo.toml`.
+6. **No code signing** — Windows MSI/NSIS installers are unsigned (SmartScreen prompt).
+7. **Tauri identifier** — now `com.mahebyhasan.folio` (was the generic `com.arena.folio`).
+8. `allowImportingTsExtensions` enabled but unused; `rust-version = "1.90"` + edition 2024 require a
+   recent Rust toolchain.
+9. Minor dependency lag: React 19.2.6 → 19.3.1, recharts 3.10.1 → 3.11.3, motion, lucide-react.
 
 ---
 
@@ -99,7 +101,7 @@ Build output: `index.js` 869.6 kB (gzip 263 kB), `index.css` 67 kB (gzip 15.8 kB
 | Spreadsheet / formula injection | Guarded on export |
 | `localStorage` | Validated; recovery copies; try/catch everywhere |
 | Secrets in repo | None found |
-| Desktop CSP | Disabled (`csp: null`) — tighten |
+| Desktop CSP | Defined and verified (see §4) |
 
 ---
 
@@ -114,6 +116,7 @@ Build output: `index.js` 869.6 kB (gzip 263 kB), `index.css` 67 kB (gzip 15.8 kB
 | Production build | PASS |
 | Security scan | PASS (0 CVE) |
 | LICENSE | PASS (MIT) |
+| Desktop CSP | PASS (verified under real headers) |
 | Git remote backup | **PENDING** (local-only repo) |
 | Bundle budget / code-splitting | FAIL |
 | Desktop CI + code signing | FAIL |
