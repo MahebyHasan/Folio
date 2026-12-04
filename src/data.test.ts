@@ -143,6 +143,55 @@ describe('balancesAt', () => {
   });
 });
 
+describe('transfers are never spending or income', () => {
+  const [out, into] = makeTransfer({
+    date: '2026-05-12',
+    name: 'Card payment',
+    amount: 500_000,
+    fromId: 'bank',
+    toId: 'card',
+  });
+
+  it('leaves both legs out of the expense, income and net totals', () => {
+    const before = getSummary(transactions, accounts, may, 'all');
+    const after = getSummary([...transactions, out, into], accounts, may, 'all');
+    expect(after.expenses).toBe(before.expenses);
+    expect(after.income).toBe(before.income);
+    expect(after.net).toBe(before.net);
+  });
+
+  it('keeps transfers out of the cash-flow buckets', () => {
+    const before = getCashFlow(transactions, may, 'all');
+    const after = getCashFlow([...transactions, out, into], may, 'all');
+    expect(after.map(bucket => bucket.expenses)).toEqual(before.map(bucket => bucket.expenses));
+    expect(after.map(bucket => bucket.income)).toEqual(before.map(bucket => bucket.income));
+  });
+
+  it('keeps transfers out of the spending breakdown', () => {
+    expect(spendingByCategory([...transactions, out, into], categories, may, 'all')).toEqual(
+      spendingByCategory(transactions, categories, may, 'all')
+    );
+  });
+
+  it('still moves the money between the two accounts', () => {
+    const withTransfer = [...transactions, out, into];
+    // The paying account goes down by the amount, even though it is not spending.
+    expect(accountBalance(withTransfer, accounts, '2026-05-12', 'bank')).toBe(
+      accountBalance(transactions, accounts, '2026-05-12', 'bank') - 500_000
+    );
+    expect(accountBalance(withTransfer, accounts, '2026-05-12', 'card')).toBe(
+      accountBalance(transactions, accounts, '2026-05-12', 'card') + 500_000
+    );
+  });
+
+  it('counts the two entries without changing the money totals', () => {
+    const before = getSummary(transactions, accounts, may, 'all');
+    const after = getSummary([...transactions, out, into], accounts, may, 'all');
+    expect(after.count).toBe(before.count + 2);
+    expect(after.expenses).toBe(before.expenses);
+  });
+});
+
 describe('spendingByCategory', () => {
   it('groups expenses by category, largest first, including uncategorized', () => {
     expect(spendingByCategory(transactions, categories, may, 'all')).toEqual([

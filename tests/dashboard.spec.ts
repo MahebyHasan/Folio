@@ -160,6 +160,9 @@ async function selectAccount(page: Page, name: string) {
 }
 const dialog = (page: Page) => page.getByRole('dialog');
 const kpis = (page: Page) => page.locator('.kpi-value');
+/** A KPI card's value, looked up by its label so card order does not matter. */
+const kpi = (page: Page, label: string) =>
+  page.locator('.kpi-card').filter({ hasText: label }).locator('.kpi-value');
 const accountBalance = (page: Page, name: string) =>
   page.locator('.account-row').filter({ hasText: name }).locator('.account-row-balance strong');
 
@@ -216,7 +219,10 @@ test.describe('a brand-new workspace', () => {
     await page.getByLabel('Description').fill('Salary');
     await page.getByLabel('Amount (৳)').fill('50000');
     await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
-    await expect(kpis(page)).toHaveText(['৳60,000.00', '৳50,000.00', '৳0.00', '100.0%']);
+    await expect(kpi(page, 'Total balance')).toHaveText('৳60,000.00');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳0.00');
+    await expect(kpi(page, 'Total income')).toHaveText('৳50,000.00');
+    await expect(kpi(page, 'Savings rate')).toHaveText('100.0%');
 
     await page.getByRole('button', { name: 'View all' }).click();
     await expect(page.locator('[data-page]')).toHaveCount(1);
@@ -295,7 +301,10 @@ test.describe('with recorded data', () => {
   });
 
   test('KPIs, charts and the table agree for this month', async ({ page }) => {
-    await expect(kpis(page)).toHaveText(['৳1,15,449.50', '৳60,000.00', '৳26,550.50', '55.7%']);
+    await expect(kpi(page, 'Total balance')).toHaveText('৳1,15,449.50');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+    await expect(kpi(page, 'Total income')).toHaveText('৳60,000.00');
+    await expect(kpi(page, 'Savings rate')).toHaveText('55.7%');
     await expect(page.locator('.donut-center strong')).toHaveText('৳26,550.50');
     await expect(page.locator('.category-legend')).toContainText('Uncategorized');
     await expect(page.locator('.cashflow-footer strong')).toHaveText('+৳33,449.50');
@@ -305,12 +314,15 @@ test.describe('with recorded data', () => {
 
   test('date presets and the account filter update every number', async ({ page }) => {
     await preset(page, 'Last month');
-    await expect(kpis(page).nth(1)).toHaveText('৳60,000.00');
-    await expect(kpis(page).nth(2)).toHaveText('৳20,000.00');
+    await expect(kpi(page, 'Total income')).toHaveText('৳60,000.00');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳20,000.00');
     await expect(page.locator('.donut-center strong')).toHaveText('৳20,000.00');
     await preset(page, 'This month');
     await selectAccount(page, 'bKash');
-    await expect(kpis(page)).toHaveText(['৳2,849.50', '৳0.00', '৳4,150.50', '0.0%']);
+    await expect(kpi(page, 'Total balance')).toHaveText('৳2,849.50');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳4,150.50');
+    await expect(kpi(page, 'Total income')).toHaveText('৳0.00');
+    await expect(kpi(page, 'Savings rate')).toHaveText('0.0%');
     await expect(page.locator('.count-label').first()).toHaveText('3');
     await preset(page, 'This year');
     await expect(page.getByRole('button', { name: 'Change cash flow grouping' })).toContainText(
@@ -326,7 +338,7 @@ test.describe('with recorded data', () => {
     await page.getByLabel('To', { exact: true }).fill('2026-05-10');
     await page.getByRole('button', { name: 'Apply date range' }).click();
     await expect(page.locator('.date-filter')).toContainText('May 10 - 10, 2026');
-    await expect(kpis(page).nth(2)).toHaveText('৳2,400.00');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳2,400.00');
   });
 
   test('transactions can be edited and deleted', async ({ page }) => {
@@ -482,7 +494,10 @@ test.describe('with recorded data', () => {
   });
 
   test('a savings deposit lowers the balance without counting as spending', async ({ page }) => {
-    await expect(kpis(page)).toHaveText(['৳1,15,449.50', '৳60,000.00', '৳26,550.50', '55.7%']);
+    await expect(kpi(page, 'Total balance')).toHaveText('৳1,15,449.50');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+    await expect(kpi(page, 'Total income')).toHaveText('৳60,000.00');
+    await expect(kpi(page, 'Savings rate')).toHaveText('55.7%');
 
     await navigate(page, 'Savings / DPS');
     await page.getByRole('button', { name: 'Add a deposit' }).click();
@@ -497,7 +512,41 @@ test.describe('with recorded data', () => {
 
     // ...lowers the total balance, but income, expenses and the savings rate are untouched.
     await navigate(page, 'Overview');
-    await expect(kpis(page)).toHaveText(['৳1,05,449.50', '৳60,000.00', '৳26,550.50', '55.7%']);
+    await expect(kpi(page, 'Total balance')).toHaveText('৳1,05,449.50');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+    await expect(kpi(page, 'Total income')).toHaveText('৳60,000.00');
+    await expect(kpi(page, 'Savings rate')).toHaveText('55.7%');
+  });
+
+  test('adding income never changes the expense total', async ({ page }) => {
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+    await expect(kpi(page, 'Total income')).toHaveText('৳60,000.00');
+
+    await navigate(page, 'Transactions');
+    await page.locator('.panel-heading').getByRole('button', { name: 'Add transaction' }).click();
+    await dialog(page).getByRole('button', { name: 'Income', exact: true }).click();
+    await page.getByLabel('Description').fill('Freelance work');
+    await page.getByLabel('Amount (৳)').fill('10000');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    // Income rises, spending does not move.
+    await navigate(page, 'Overview');
+    await expect(kpi(page, 'Total income')).toHaveText('৳70,000.00');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+
+    // And a transfer between accounts must not count as spending either.
+    await navigate(page, 'Transactions');
+    await page.locator('.panel-heading').getByRole('button', { name: 'Add transaction' }).click();
+    await dialog(page).getByRole('button', { name: 'Transfer', exact: true }).click();
+    await page.getByLabel('Description').fill('Cash withdrawal');
+    await page.getByLabel('Amount (৳)').fill('2000');
+    await dialog(page).getByRole('button', { name: 'Add transaction' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await navigate(page, 'Overview');
+    await expect(kpi(page, 'Total expenses')).toHaveText('৳26,550.50');
+    await expect(kpi(page, 'Total income')).toHaveText('৳70,000.00');
   });
 
   test('the donation and loan pages show only their own category', async ({ page }) => {

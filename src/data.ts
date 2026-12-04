@@ -298,6 +298,14 @@ export type Summary = {
   count: number;
 };
 
+/**
+ * Only real spending counts towards expenses. Transfers move money between your own accounts, so
+ * both legs are excluded — as are savings deposits, which are money set aside rather than spent.
+ */
+const isSpending = (t: Transaction) => t.kind === 'expense';
+/** Only real earnings count. Transfer legs and savings deposits are not income. */
+const isEarning = (t: Transaction) => t.kind === 'income';
+
 export function getSummary(
   transactions: Transaction[],
   accounts: Account[],
@@ -305,10 +313,8 @@ export function getSummary(
   accountId: string
 ): Summary {
   const filtered = filterTransactions(transactions, range, accountId);
-  const income = filtered.filter(t => t.kind === 'income').reduce((sum, t) => sum + t.amount, 0);
-  const expenses = -filtered
-    .filter(t => t.kind === 'expense')
-    .reduce((sum, t) => sum + t.amount, 0);
+  const income = filtered.filter(isEarning).reduce((sum, t) => sum + t.amount, 0);
+  const expenses = -filtered.filter(isSpending).reduce((sum, t) => sum + t.amount, 0);
   return {
     balance: accountBalance(transactions, accounts, range.end, accountId),
     income,
@@ -441,10 +447,18 @@ export function makeTransfer(input: {
     transferId,
     ...(input.note ? { note: input.note } : {}),
   };
-  return [
+  const legs: Transaction[] = [
     { ...base, id: newId('txn'), amount: -Math.abs(input.amount), accountId: input.fromId },
     { ...base, id: newId('txn'), amount: Math.abs(input.amount), accountId: input.toId },
   ];
+  // A transfer must never be recorded as spending or income. The kind is fixed here, so this
+  // guards against a future refactor that builds the legs from user input.
+  for (const leg of legs) {
+    if (leg.kind !== 'transfer' || leg.categoryId !== null) {
+      throw new Error('Transfer legs must use kind "transfer" and no category');
+    }
+  }
+  return legs;
 }
 
 /* ------------------------------------------------------------------ */

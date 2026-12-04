@@ -89,7 +89,7 @@ function KpiGrid({
 
   return (
     <div className="kpi-grid">
-      {(['balance', 'income', 'expenses', 'savings'] as const).map((key, i) => {
+      {(['balance', 'expenses', 'income', 'savings'] as const).map((key, i) => {
         const Icon = METRIC_ICONS[key];
         const change =
           key === 'savings'
