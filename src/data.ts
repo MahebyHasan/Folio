@@ -61,14 +61,18 @@ export type Transaction = {
 
 export type DateRange = { start: string; end: string };
 
-export const ACCOUNT_TYPES: Record<AccountType, { label: string; liability: boolean }> = {
-  bank: { label: 'Bank account', liability: false },
-  mobile: { label: 'Mobile banking', liability: false },
-  cash: { label: 'Cash', liability: false },
-  savings: { label: 'Savings / deposit', liability: false },
-  card: { label: 'Credit card', liability: true },
-  other: { label: 'Other', liability: false },
+export const ACCOUNT_TYPES: Record<
+  AccountType,
+  { label: string; plural: string; liability: boolean }
+> = {
+  bank: { label: 'Bank account', plural: 'Bank accounts', liability: false },
+  mobile: { label: 'Mobile banking', plural: 'Mobile banking', liability: false },
+  cash: { label: 'Cash', plural: 'Cash', liability: false },
+  savings: { label: 'Savings / deposit', plural: 'Savings', liability: false },
+  card: { label: 'Credit card', plural: 'Credit cards', liability: true },
+  other: { label: 'Other', plural: 'Other', liability: false },
 };
+/** Also the order the sections appear in on the Accounts page. */
 export const ACCOUNT_TYPE_IDS = Object.keys(ACCOUNT_TYPES) as AccountType[];
 
 export const ACCOUNT_COLORS = ['#376fa1', '#8370a0', '#527f69', '#c0793f', '#4f9c9a', '#a3473f'];
@@ -137,6 +141,86 @@ export const ADDED_CATEGORY_IDS: readonly string[] = [
 ];
 
 export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
+
+/* ------------------------------------------------------------------ */
+/* Accounts: sections and custom order                                 */
+/* ------------------------------------------------------------------ */
+
+export type AccountGroup = { type: AccountType; accounts: Account[] };
+
+/** Accounts grouped by type in display order. Types with no accounts are left out. */
+export function groupAccounts(accounts: Account[]): AccountGroup[] {
+  return ACCOUNT_TYPE_IDS.map(type => ({
+    type,
+    accounts: accounts.filter(account => account.type === type),
+  })).filter(group => group.accounts.length > 0);
+}
+
+const accountSectionRank = (type: AccountType) => {
+  const index = ACCOUNT_TYPE_IDS.indexOf(type);
+  return index === -1 ? ACCOUNT_TYPE_IDS.length : index;
+};
+
+/**
+ * Section order first, then the saved order inside each section. The sort is stable, so the
+ * user's arrangement is what decides the order of two accounts of the same type.
+ */
+export const sortAccounts = (accounts: Account[]) =>
+  [...accounts].sort((a, b) => accountSectionRank(a.type) - accountSectionRank(b.type));
+
+/** Moves `id` to `target`. Returns null when the id is unknown or the place does not change. */
+export function moveId(ids: string[], id: string, target: number): string[] | null {
+  const from = ids.indexOf(id);
+  if (from === -1) return null;
+  const to = Math.max(0, Math.min(ids.length - 1, target));
+  if (to === from) return null;
+  const next = [...ids];
+  next.splice(from, 1);
+  next.splice(to, 0, id);
+  return next;
+}
+
+/**
+ * Writes the new order of one type's accounts into the places those accounts already hold, so
+ * every other section stays exactly where it was. The order must cover that section exactly;
+ * anything else (unknown or repeated ids, ids from two sections, a partial list) is ignored and
+ * the accounts are returned untouched.
+ */
+export function applySectionOrder(accounts: Account[], orderedIds: string[]): Account[] {
+  if (orderedIds.length === 0 || new Set(orderedIds).size !== orderedIds.length) return accounts;
+  const byId = new Map(accounts.map(account => [account.id, account]));
+  const ordered: Account[] = [];
+  for (const id of orderedIds) {
+    const account = byId.get(id);
+    if (!account) return accounts;
+    ordered.push(account);
+  }
+  const section = ordered[0].type;
+  if (ordered.some(account => account.type !== section)) return accounts;
+  const places: number[] = [];
+  accounts.forEach((account, index) => {
+    if (account.type === section) places.push(index);
+  });
+  if (places.length !== ordered.length) return accounts;
+  const next = [...accounts];
+  places.forEach((place, index) => {
+    next[place] = ordered[index];
+  });
+  return next.every((account, index) => account === accounts[index]) ? accounts : next;
+}
+
+/**
+ * Saves an account. A new account joins the end of its section, and so does an account whose
+ * type was changed, because its old place was chosen for the previous section.
+ */
+export function upsertAccount(accounts: Account[], account: Account): Account[] {
+  const existing = accounts.find(item => item.id === account.id);
+  if (!existing) return [...accounts, account];
+  if (existing.type !== account.type) {
+    return [...accounts.filter(item => item.id !== account.id), account];
+  }
+  return accounts.map(item => (item.id === account.id ? account : item));
+}
 
 /* ------------------------------------------------------------------ */
 /* Dates (YYYY-MM-DD strings in local time)                            */

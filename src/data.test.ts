@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCOUNT_TYPE_IDS,
   DEFAULT_CATEGORIES,
   accountBalance,
+  applySectionOrder,
   balancesAt,
   budgetPeriodFactor,
   categorySummary,
@@ -9,14 +11,18 @@ import {
   getCashFlow,
   getSavings,
   getSummary,
+  groupAccounts,
   isValidDate,
   makeTransfer,
+  moveId,
   parseTransactionsCSV,
   previousRange,
   savingsSummary,
+  sortAccounts,
   spendingByCategory,
   spendingTrendByCategory,
   transactionsToCSV,
+  upsertAccount,
   type Account,
   type Transaction,
 } from './data';
@@ -83,6 +89,97 @@ describe('default categories', () => {
   it('uses unique ids', () => {
     const ids = DEFAULT_CATEGORIES.map(c => c.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('account sections and order', () => {
+  const account = (id: string, type: Account['type']): Account => ({
+    id,
+    name: id,
+    type,
+    openingBalance: 0,
+    color: '#376fa1',
+  });
+  // Deliberately out of section order, with two banks whose saved order must survive.
+  const list = [
+    account('card-1', 'card'),
+    account('bank-2', 'bank'),
+    account('cash-1', 'cash'),
+    account('bank-1', 'bank'),
+  ];
+
+  it('groups by type in display order and leaves out types with no accounts', () => {
+    const groups = groupAccounts(list);
+    expect(groups.map(g => g.type)).toEqual(['bank', 'cash', 'card']);
+    expect(groups[0].accounts.map(a => a.id)).toEqual(['bank-2', 'bank-1']);
+    expect(groups.some(g => g.type === 'mobile' || g.type === 'savings')).toBe(false);
+  });
+
+  it('sorts sections into display order but keeps the saved order inside a section', () => {
+    expect(sortAccounts(list).map(a => a.id)).toEqual(['bank-2', 'bank-1', 'cash-1', 'card-1']);
+    expect(sortAccounts([])).toEqual([]);
+  });
+
+  it('moves a section order back into the places its accounts already hold', () => {
+    // Only the banks are reordered; the card and cash keep their exact positions.
+    const next = applySectionOrder(list, ['bank-1', 'bank-2']);
+    expect(next.map(a => a.id)).toEqual(['card-1', 'bank-1', 'cash-1', 'bank-2']);
+    expect(next).toHaveLength(list.length);
+  });
+
+  it('returns the same array when the order did not change', () => {
+    expect(applySectionOrder(list, ['bank-2', 'bank-1'])).toBe(list);
+  });
+
+  it('refuses an order that does not describe one whole section', () => {
+    // Ids from two sections, an unknown id, a repeated id, and a partial list are all ignored,
+    // so a stale drag can never scramble the stored order.
+    expect(applySectionOrder(list, ['bank-1', 'cash-1'])).toBe(list);
+    expect(applySectionOrder(list, ['bank-1', 'missing'])).toBe(list);
+    expect(applySectionOrder(list, ['bank-1', 'bank-1'])).toBe(list);
+    expect(applySectionOrder(list, ['bank-1'])).toBe(list);
+    expect(applySectionOrder(list, [])).toBe(list);
+  });
+
+  it('moves one id and clamps at both ends', () => {
+    expect(moveId(['a', 'b', 'c'], 'c', 0)).toEqual(['c', 'a', 'b']);
+    expect(moveId(['a', 'b', 'c'], 'a', 2)).toEqual(['b', 'c', 'a']);
+    // A target past either end lands on that end rather than falling out of the list.
+    expect(moveId(['a', 'b', 'c'], 'b', -5)).toEqual(['b', 'a', 'c']);
+    expect(moveId(['a', 'b', 'c'], 'b', 99)).toEqual(['a', 'c', 'b']);
+    // An item already at the requested end does not move, and nothing is saved.
+    expect(moveId(['a', 'b', 'c'], 'a', -5)).toBeNull();
+    expect(moveId(['a', 'b', 'c'], 'c', 99)).toBeNull();
+    expect(moveId(['a', 'b', 'c'], 'a', 0)).toBeNull();
+    expect(moveId(['a', 'b', 'c'], 'missing', 1)).toBeNull();
+  });
+
+  it('adds a new account at the end and replaces an edited one in place', () => {
+    const added = upsertAccount(list, account('cash-2', 'cash'));
+    expect(added.map(a => a.id)).toEqual([...list.map(a => a.id), 'cash-2']);
+
+    const renamed = { ...list[3], name: 'Renamed' };
+    const edited = upsertAccount(list, renamed);
+    expect(edited[3].name).toBe('Renamed');
+    expect(edited).toHaveLength(list.length);
+  });
+
+  it('moves an account to the end of its new section when its type changes', () => {
+    const retyped = { ...list[1], type: 'cash' as const };
+    const next = upsertAccount(list, retyped);
+    // It leaves the bank section and lands last among the cash accounts.
+    expect(next.map(a => a.id)).toEqual(['card-1', 'cash-1', 'bank-1', 'bank-2']);
+    expect(
+      groupAccounts(next)
+        .find(g => g.type === 'cash')
+        ?.accounts.map(a => a.id)
+    ).toEqual(['cash-1', 'bank-2']);
+  });
+
+  it('covers every account type exactly once in section order', () => {
+    const all = ACCOUNT_TYPE_IDS.map(type => account(`a-${type}`, type));
+    expect(groupAccounts(all).map(g => g.type)).toEqual(ACCOUNT_TYPE_IDS);
+    expect(sortAccounts([...all].reverse()).map(a => a.type)).toEqual(ACCOUNT_TYPE_IDS);
   });
 });
 

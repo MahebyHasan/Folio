@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
+  applySectionOrder,
   newId,
+  sortAccounts,
   sortTransactions,
+  upsertAccount,
   type Account,
   type Category,
   type SavingFrequency,
@@ -39,6 +42,9 @@ export function useWorkspace() {
     [],
     validateAccounts
   );
+  // The stored array is kept in the order the user arranged. Sections are applied on read, so
+  // the sidebar, the account filter and every picker all follow the same order.
+  const orderedAccounts = useMemo(() => sortAccounts(accounts), [accounts]);
   const [categories, setCategories] = useStoredState<Category[]>(
     STORAGE_KEYS.categories,
     freshCategories(),
@@ -58,7 +64,7 @@ export function useWorkspace() {
 
   return {
     settings,
-    accounts,
+    accounts: orderedAccounts,
     categories,
     transactions,
 
@@ -67,7 +73,11 @@ export function useWorkspace() {
     },
 
     saveAccount(account: Account) {
-      setAccounts(current => upsert(current, account));
+      setAccounts(current => upsertAccount(current, account));
+    },
+    /** Applies a new order for the accounts of one type, leaving every other section untouched. */
+    reorderAccounts(orderedIds: string[]) {
+      setAccounts(current => applySectionOrder(current, orderedIds));
     },
     /** Deletes the account, its transactions, and both legs of transfers that touch it. */
     deleteAccount(id: string) {

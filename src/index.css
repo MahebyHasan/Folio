@@ -1930,7 +1930,27 @@ th.amount-cell button {
   background: #81a67b;
   border-radius: 50%;
 }
+.account-group + .account-group {
+  margin-top: 34px;
+}
+.account-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 0 11px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.6px;
+  color: var(--text-secondary);
+}
+.account-group-heading > svg {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
 .account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   border-top: 1px solid var(--border);
 }
 .account-row {
@@ -1939,6 +1959,51 @@ th.amount-cell button {
   align-items: center;
   padding: 25px 0;
   border-bottom: 1px solid var(--border);
+}
+/* Lifted off the page while it is dragged, so the row it will land on stays readable. The
+   negative margins cancel the added padding, so the row's content never jumps sideways. */
+.account-row-dragging {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: 8px;
+  border-bottom-color: transparent;
+  margin-left: -12px;
+  margin-right: -12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  cursor: grabbing;
+}
+.account-drag-handle {
+  cursor: grab;
+  /* Keeps a drag on the grip from scrolling the page instead. */
+  touch-action: none;
+}
+.account-drag-handle:active {
+  cursor: grabbing;
+}
+.account-drag-handle:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+.account-drag-handle:disabled:hover {
+  background: none;
+  color: var(--text-secondary);
+}
+.section-intro .account-reorder-hint {
+  margin-top: 10px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 .large-bank-mark {
   width: 53px;
@@ -1951,23 +2016,33 @@ th.amount-cell button {
 .account-row-title {
   flex: 1;
 }
-.account-row-title h2 {
+.account-row-title h3 {
   font-size: 13px;
   font-weight: 550;
 }
 .account-row-title p {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 7px;
   font-size: 10px;
   color: var(--text-secondary);
   margin-top: 8px;
 }
-.dot-separator {
+/* Each part stays whole, and the dot is drawn between the parts, so a narrow row wraps
+   between "Bank account" and "0 transactions" instead of inside either of them. */
+.account-row-title p > span {
+  white-space: nowrap;
+}
+.account-row-title p > span + span::before {
+  content: '';
+  display: inline-block;
   width: 3px;
   height: 3px;
-  background: var(--text-faint);
+  margin-right: 7px;
+  vertical-align: middle;
   border-radius: 50%;
+  background: var(--text-faint);
 }
 .account-line {
   width: 115px;
@@ -3500,7 +3575,7 @@ textarea {
     width: 45px;
     height: 45px;
   }
-  .account-row-title h2 {
+  .account-row-title h3 {
     font-size: 12px;
   }
   .account-row-balance {
@@ -3746,7 +3821,7 @@ textarea {
     font-size: 11px;
     gap: 5px;
   }
-  .account-row-title h2 {
+  .account-row-title h3 {
     font-size: 11px;
   }
   .large-bank-mark {

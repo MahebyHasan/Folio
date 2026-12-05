@@ -969,3 +969,210 @@ test('damaged saved data is recovered instead of crashing the app', async ({ pag
   await navigate(page, 'Budgets');
   await expect(page.locator('.budget-item').first()).toBeVisible();
 });
+
+test.describe('account sections and ordering', () => {
+  // Two bank accounts and two cards, so each section has something to arrange. Deliberately
+  // stored interleaved: the sections are built on read, not from the stored order.
+  const SECTION_ACCOUNTS = [
+    { id: 'city', name: 'City Bank', type: 'bank', openingBalance: 1_000_000, color: '#376fa1' },
+    { id: 'visa', name: 'Visa Card', type: 'card', openingBalance: -400_000, color: '#527f69' },
+    { id: 'bkash', name: 'bKash', type: 'mobile', openingBalance: 250_000, color: '#8370a0' },
+    { id: 'dutch', name: 'Dutch-Bangla', type: 'bank', openingBalance: 500_000, color: '#c0793f' },
+    { id: 'master', name: 'Mastercard', type: 'card', openingBalance: -100_000, color: '#4f9c9a' },
+  ];
+
+  async function seedAccounts(page: Page) {
+    await page.addInitScript(accounts => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('folio-accounts', JSON.stringify(accounts));
+      localStorage.setItem('folio-transactions-v3', JSON.stringify([]));
+    }, SECTION_ACCOUNTS);
+    await page.goto('/');
+    await navigate(page, 'Accounts');
+    await expect(page.locator('.account-row').first()).toBeVisible();
+  }
+
+  /** The account names on the page, in the order they are rendered. */
+  const rowNames = (page: Page) =>
+    page.locator('.account-row .account-row-title h3').allTextContents();
+  const groupNames = (page: Page) => page.locator('.account-group-heading').allTextContents();
+  const handle = (page: Page, name: string) =>
+    page.getByRole('button', { name: new RegExp(`^Reorder ${name}\\.`) });
+
+  test.beforeEach(async ({ page }) => {
+    await seedAccounts(page);
+  });
+
+  test('groups accounts into sections in type order with the right counts', async ({ page }) => {
+    expect(await groupNames(page)).toEqual(['Bank accounts2', 'Mobile banking1', 'Credit cards2']);
+    // Banks keep their saved order (City Bank before Dutch-Bangla), and cash is left out
+    // because there is no cash account.
+    expect(await rowNames(page)).toEqual([
+      'City Bank',
+      'Dutch-Bangla',
+      'bKash',
+      'Visa Card',
+      'Mastercard',
+    ]);
+    await expect(page.locator('.account-group-heading').first()).toBeVisible();
+    await expect(page.locator('.table-empty')).toHaveCount(0);
+  });
+
+  test('the sidebar and the account filter follow the same order', async ({ page }) => {
+    const order = ['City Bank', 'Dutch-Bangla', 'bKash', 'Visa Card', 'Mastercard'];
+    const sidebarNames = await page
+      .locator('.sidebar-accounts .sidebar-account')
+      .filter({ hasNot: page.locator('.add-account-link') })
+      .allTextContents();
+    // Each entry reads "<name><type>"; compare which name comes first in each.
+    const sidebarOrder = order
+      .map(name => ({ name, at: sidebarNames.findIndex(text => text.includes(name)) }))
+      .sort((a, b) => a.at - b.at)
+      .map(entry => entry.name);
+    expect(sidebarOrder).toEqual(order);
+
+    await page.locator('.account-filter').click();
+    const options = await page.locator('.account-popover button strong').allTextContents();
+    expect(options).toEqual(['All accounts', ...order]);
+  });
+
+  test('a grip moves an account with the arrow keys, keeps focus and is remembered', async ({
+    page,
+  }) => {
+    const first = handle(page, 'City Bank');
+    await first.focus();
+    await expect(first).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+
+    // The two banks swap, and nothing else moves.
+    await expect
+      .poll(() => rowNames(page))
+      .toEqual(['Dutch-Bangla', 'City Bank', 'bKash', 'Visa Card', 'Mastercard']);
+    await expect(handle(page, 'City Bank')).toBeFocused();
+    await expect(page.locator('[aria-live="polite"]').first()).toContainText(
+      'City Bank moved to position 2 of 2 in Bank accounts.'
+    );
+
+    await page.reload();
+    await navigate(page, 'Accounts');
+    await expect
+      .poll(() => rowNames(page))
+      .toEqual(['Dutch-Bangla', 'City Bank', 'bKash', 'Visa Card', 'Mastercard']);
+  });
+
+  test('Home and End move an account to either end of its section', async ({ page }) => {
+    await handle(page, 'Visa Card').focus();
+    await page.keyboard.press('End');
+    await expect
+      .poll(() => rowNames(page))
+      .toEqual(['City Bank', 'Dutch-Bangla', 'bKash', 'Mastercard', 'Visa Card']);
+    await page.keyboard.press('Home');
+    await expect
+      .poll(() => rowNames(page))
+      .toEqual(['City Bank', 'Dutch-Bangla', 'bKash', 'Visa Card', 'Mastercard']);
+  });
+
+  test('dragging a grip reorders the section and saves the new order', async ({ page }) => {
+    const grip = handle(page, 'City Bank');
+    const gripBox = (await grip.boundingBox())!;
+    const targetBox = (await handle(page, 'Dutch-Bangla').boundingBox())!;
+
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+    await page.mouse.down();
+    // Past the middle of the second row, in several steps so the library sees a real drag.
+    await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+      steps: 12,
+    });
+    await page.mouse.up();
+
+    await expect
+      .poll(() => rowNames(page))
+      .toEqual(['Dutch-Bangla', 'City Bank', 'bKash', 'Visa Card', 'Mastercard']);
+    // Only the two bank places in the array swap: the other sections never move.
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('folio-accounts')!));
+    expect(stored.map((a: { id: string }) => a.id)).toEqual([
+      'dutch',
+      'visa',
+      'bkash',
+      'city',
+      'master',
+    ]);
+  });
+
+  test('reordering is unavailable while the list is filtered to one account', async ({ page }) => {
+    await selectAccount(page, 'City Bank');
+    await expect(page.locator('.account-row')).toHaveCount(1);
+    await expect(handle(page, 'City Bank')).toBeDisabled();
+    await expect(page.locator('.account-reorder-hint')).toContainText(
+      'Show all accounts to arrange them'
+    );
+    // The section heading stays, so the filtered account still says where it belongs.
+    expect(await groupNames(page)).toEqual(['Bank accounts1']);
+  });
+
+  test('an account that changes type moves to the end of its new section', async ({ page }) => {
+    await page.getByRole('button', { name: 'Edit City Bank' }).click();
+    await dialog(page).getByLabel('Type', { exact: true }).selectOption('cash');
+    await dialog(page).getByRole('button', { name: 'Save account' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    // Cash sits after mobile banking in section order, so the new section appears between them.
+    await expect
+      .poll(() => groupNames(page))
+      .toEqual(['Bank accounts1', 'Mobile banking1', 'Cash1', 'Credit cards2']);
+    expect(await rowNames(page)).toEqual([
+      'Dutch-Bangla',
+      'bKash',
+      'City Bank',
+      'Visa Card',
+      'Mastercard',
+    ]);
+  });
+
+  test('a new account joins the end of its section', async ({ page }) => {
+    await page.locator('main').getByRole('button', { name: 'Add account' }).click();
+    await page.getByLabel('Account name').fill('bKash Savings');
+    await dialog(page).getByLabel('Type', { exact: true }).selectOption('mobile');
+    await dialog(page).getByRole('button', { name: 'Add account' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await expect
+      .poll(() => rowNames(page))
+      .toEqual(['City Bank', 'Dutch-Bangla', 'bKash', 'bKash Savings', 'Visa Card', 'Mastercard']);
+  });
+
+  test('a backup round-trip keeps the arranged order', async ({ page }, testInfo) => {
+    await handle(page, 'Dutch-Bangla').focus();
+    await page.keyboard.press('ArrowUp');
+    await expect
+      .poll(() => rowNames(page))
+      .toEqual(['Dutch-Bangla', 'City Bank', 'bKash', 'Visa Card', 'Mastercard']);
+
+    const path = testInfo.outputPath('order-backup.json');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await dialog(page).getByRole('button', { name: 'Back up' }).click();
+    await (await download).saveAs(path);
+    const backup = JSON.parse(await readFile(path, 'utf8'));
+    expect(backup.data.accounts.slice(0, 2).map((a: { id: string }) => a.id)).toEqual([
+      'dutch',
+      'city',
+    ]);
+
+    // Restore it into a workspace that was ordered differently.
+    await page.getByRole('button', { name: 'Delete all' }).click();
+    await confirmDeletion(page);
+    await expect(page.locator('.toast')).toContainText('All data deleted');
+
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await dialog(page).getByLabel('Restore from backup file').setInputFiles(path);
+    await confirmDeletion(page);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.locator('.toast')).toContainText('Backup restored');
+    await navigate(page, 'Accounts');
+    await expect
+      .poll(() => rowNames(page))
+      .toEqual(['Dutch-Bangla', 'City Bank', 'bKash', 'Visa Card', 'Mastercard']);
+  });
+});
