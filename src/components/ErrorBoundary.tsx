@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return { error };
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Uncaught render error:', error, info);
+    if (import.meta.env.DEV) console.error('Uncaught render error:', error, info);
   }
   private downloadBackup = () => {
     try {
