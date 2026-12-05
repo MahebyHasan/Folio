@@ -52,7 +52,7 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.1",
     "@tauri-apps/cli": "^2.12.4",
     "@types/node": "22.19.17",
