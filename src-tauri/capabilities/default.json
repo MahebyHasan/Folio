@@ -1,11 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "enables the default permissions",
-  "windows": [
-    "main"
-  ],
-  "permissions": [
-    "core:default"
-  ]
+  "description": "Grants no Tauri commands. The frontend never calls one: all data lives in the webview's own storage, and the app shell only serves its bundled assets. Anything a script could reach through __TAURI_INTERNALS__ is therefore denied by the ACL.",
+  "windows": ["main"],
+  "permissions": []
 }
