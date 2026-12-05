@@ -84,6 +84,7 @@ const STORAGE_ISSUE_MESSAGES: Record<StorageIssue['kind'], string> = {
   'write-failed':
     'Your latest changes could not be saved. Download a backup from Settings to keep them safe.',
   'demo-removed': 'The sample data has been removed. Start by adding your own accounts.',
+  'external-change': 'Your data was updated in another tab, so this screen now shows the latest.',
 };
 
 /** The appearance control cycles Light → Dark → System → Light. */

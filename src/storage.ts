@@ -81,7 +81,7 @@ export type Validated<T> = { value: T; issues: number };
 export type Validator<T> = (value: unknown) => Validated<T> | null;
 
 export type StorageIssue = {
-  kind: 'recovered' | 'reset' | 'write-failed' | 'demo-removed';
+  kind: 'recovered' | 'reset' | 'write-failed' | 'demo-removed' | 'external-change';
   key: string;
 };
 
@@ -236,6 +236,11 @@ export function subscribeStorageIssues(listener: (issue: StorageIssue) => void) 
   return () => {
     issueListeners.delete(listener);
   };
+}
+
+/** Reports that another tab changed a value this tab had loaded. */
+export function reportExternalChange(key: string) {
+  reportIssue({ kind: 'external-change', key });
 }
 
 function preserveRaw(key: string, raw: string) {
