@@ -312,6 +312,70 @@ test.describe('with recorded data', () => {
     await expect(page.locator('.count-label').first()).toHaveText('9');
   });
 
+  test('every category in the spending legend stays inside its card', async ({ page }) => {
+    // Many categories with spending, so the legend needs several rows. The card used to have a
+    // fixed height, so the last rows were painted outside its border.
+    const accounts = [
+      { id: 'wallet', name: 'Wallet', type: 'bank', openingBalance: 10_000_000, color: '#376fa1' },
+    ];
+    const spend = [
+      ['cat-housing', -900_000],
+      ['cat-groceries', -420_000],
+      ['cat-dining', -180_000],
+      ['cat-transport', -150_000],
+      ['cat-bills', -120_000],
+      ['cat-education', -100_000],
+      ['cat-health', -90_000],
+      ['cat-shopping', -80_000],
+      ['cat-family', -70_000],
+      ['cat-family-parents', -65_000],
+      ['cat-family-self', -60_000],
+      ['cat-myself', -55_000],
+      ['cat-productivity', -50_000],
+      ['cat-entertainment', -45_000],
+      ['cat-donation', -40_000],
+      ['cat-given-loan', -35_000],
+    ] as const;
+    const transactions = spend.map(([categoryId, amount], index) => ({
+      id: `many-${index}`,
+      date: '2026-05-10',
+      name: `Spend ${index}`,
+      amount,
+      kind: 'expense',
+      accountId: 'wallet',
+      categoryId,
+    }));
+
+    for (const width of [1440, 375]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.addInitScript(
+        ({ accounts, transactions }) => {
+          localStorage.setItem('folio-accounts', JSON.stringify(accounts));
+          localStorage.setItem('folio-transactions-v3', JSON.stringify(transactions));
+        },
+        { accounts, transactions }
+      );
+      await page.goto('/');
+      await expect(page.locator('.spending-panel')).toBeVisible();
+      await expect(page.locator('.category-legend button')).toHaveCount(spend.length);
+      await expect(page.locator('.category-legend')).toContainText('Family Cost (Parents)');
+
+      // The reported bug: a legend row drawn past the bottom edge of the card.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const panel = document.querySelector('.spending-panel')!.getBoundingClientRect();
+              const rows = [...document.querySelectorAll('.category-legend button')];
+              const last = rows[rows.length - 1].getBoundingClientRect();
+              return Math.round(last.bottom - panel.bottom);
+            }),
+          { message: `legend overflows the card at ${width}px` }
+        )
+        .toBeLessThanOrEqual(0);
+    }
+  });
+
   test('date presets and the account filter update every number', async ({ page }) => {
     await preset(page, 'Last month');
     await expect(kpi(page, 'Total income')).toHaveText('৳60,000.00');
